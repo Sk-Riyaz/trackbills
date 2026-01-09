@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ party.name }} - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Party Details
+        <a href="{% url 'party_edit' party.pk %}" class="btn btn-sm btn-primary float-right">Edit</a>
+    </div>
+
+    <div class="row">
+        <div class="col-6">
+            <h3>{{ party.name }}</h3>
+            <p><strong>Contact:</strong> {{ party.contact_no }}</p>
+            {% if party.email %}<p><strong>Email:</strong> {{ party.email }}</p>{% endif %}
+            {% if party.address %}<p><strong>Address:</strong> {{ party.address }}</p>{% endif %}
+            {% if party.gstin %}<p><strong>GSTIN:</strong> {{ party.gstin }}</p>{% endif %}
+        </div>
+
+        <div class="col-6">
+            <h4>Financial Information</h4>
+            <p><strong>Credit Limit:</strong> ₹{{ party.credit_limit|floatformat:2 }}</p>
+            <p><strong>Opening Balance:</strong> ₹{{ party.opening_balance|floatformat:2 }}</p>
+            <p><strong>Current Balance:</strong>
+                {% if party.balance > 0 %}
+                <span class="badge badge-success">To Receive: ₹{{ party.balance|floatformat:2 }}</span>
+                {% elif party.balance < 0 %} <span class="badge badge-danger">To Pay: ₹{{ party.balance|floatformat:2
+                    }}</span>
+                    {% else %}
+                    <span class="badge">₹0.00</span>
+                    {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header">Recent Transactions</div>
+    {% if transactions %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Number</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions %}
+            <tr>
+                <td><a href="{% url 'transaction_detail' transaction.pk %}">{{ transaction.transaction_number }}</a>
+                </td>
+                <td><span
+                        class="badge {% if transaction.transaction_type == 'PURCHASE' %}badge-warning{% else %}badge-success{% endif %}">{{
+                        transaction.get_transaction_type_display }}</span></td>
+                <td>{{ transaction.transaction_date }}</td>
+                <td>₹{{ transaction.total_amount|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No transactions yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

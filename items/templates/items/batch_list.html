@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Batches - {{ item.name }} - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Batches for {{ item.name }}
+        <a href="{% url 'batch_add' item.id %}" class="btn btn-primary btn-sm float-right">Add New Batch</a>
+    </div>
+
+    {% if batches %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Batch Number</th>
+                <th>Manufacturing Date</th>
+                <th>Expiry Date</th>
+                <th>Current Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in batches %}
+            <tr>
+                <td><a href="{% url 'batch_detail' batch.pk %}">{{ batch.batch_number }}</a></td>
+                <td>{{ batch.manufacturing_date }}</td>
+                <td>{{ batch.expiry_date }}</td>
+                <td>{{ batch.current_stock }} {{ item.unit }}</td>
+                <td>
+                    {% if batch.is_expired %}
+                    <span class="badge badge-danger">Expired</span>
+                    {% else %}
+                    <span class="badge badge-success">Active</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'batch_edit' batch.pk %}" class="btn btn-sm btn-primary">Edit</a>
+                    <button onclick="openDeleteModal({{ batch.pk }}, '{{ batch.batch_number|escapejs }}', '{% url 'batch_delete' batch.pk %}', 'Are you sure you want to delete batch &quot;{{ batch.batch_number|escapejs }}&quot;?')" class="btn btn-sm btn-danger">Delete</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No batches found. <a href="{% url 'batch_add' item.id %}">Add a new batch</a></p>
+    {% endif %}
+    
+    <div style="padding: 1rem;">
+        <a href="{% url 'item_detail' item.id %}" class="btn btn-secondary">Back to Item</a>
+    </div>
+</div>
+
+<!-- Include Delete Modal -->
+{% include 'includes/delete_modal.html' %}
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'modal.js' %}"></script>
+{% endblock %}

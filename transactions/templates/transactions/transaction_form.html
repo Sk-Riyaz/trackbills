@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}New {{ title }} - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">New {{ title }} Transaction</div>
+
+    <form method="post" id="transaction-form">
+        {% csrf_token %}
+
+        <div class="row">
+            <div class="col-6">
+                <div class="form-group">
+                    <label for="{{ form.party.id_for_label }}">Party *</label>
+                    {{ form.party }}
+                </div>
+            </div>
+
+            <div class="col-6">
+                <div class="form-group">
+                    <label for="{{ form.transaction_date.id_for_label }}">Date *</label>
+                    {{ form.transaction_date }}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.notes.id_for_label }}">Notes</label>
+            {{ form.notes }}
+        </div>
+
+        <hr>
+        <h4>Items</h4>
+
+        {{ formset.management_form }}
+
+        <table class="table table-bordered" id="items-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th style="width: 150px;">Batch</th>
+                    <th style="width: 80px;">Qty</th>
+                    <th style="width: 100px;">Price</th>
+                    <th style="width: 100px;">Discount</th>
+                    <th style="width: 100px;">Amount</th>
+                    <th style="width: 60px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="items-container">
+                {% for item_form in formset %}
+                <tr class="formset-item" data-form-index="{{ forloop.counter0 }}">
+                    <td>{{ item_form.item }}</td>
+                    <td class="batch-cell">
+                        <select name="items-{{ forloop.counter0 }}-batch" class="form-control item-batch">
+                            <option value="">No batch</option>
+                        </select>
+                    </td>
+                    <td>{{ item_form.quantity }}</td>
+                    <td>{{ item_form.rate }}</td>
+                    <td>{{ item_form.discount }}</td>
+                    <td><input type="text" class="form-control item-amount" readonly value="0.00"></td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="deleteItem(this)">×</button>
+                    </td>
+                    {{ item_form.id }}
+                    {{ item_form.DELETE }}
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="6">
+                        <button type="button" id="add-item-btn" class="btn btn-secondary btn-sm" onclick="addItem()">Add
+                            Item</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-right"><strong>Total:</strong></td>
+                    <td colspan="2"><strong>₹<span id="grand-total">0.00</span></strong></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <hr>
+
+        <div class="mt-3">
+            <button type="submit" class="btn btn-primary">Save Transaction</button>
+            <a href="{% url 'transaction_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let formIndex = {{ formset.total_form_count }};
+    const transactionType = '{{ transaction_type }}';  // 'PURCHASE' or 'SALE'
+    
+    const itemOptions = [
+        {% for item in formset.form.fields.item.queryset %}
+        { value: '{{ item.id }}', text: '{{ item.name }}', price: {{ item.sale_price|default:0 }} },
+        {% endfor %}
+    ];
+
+    function updateItemAmount(row) {
+        const quantity = parseFloat(row.querySelector('.item-quantity').value) || 0;
+        const rate = parseFloat(row.querySelector('.item-rate').value) || 0;
+        const discount = parseFloat(row.querySelector('.item-discount').value) || 0;
+        const amount = (quantity * rate) - discount;
+        row.querySelector('.item-amount').value = amount.toFixed(2);
+        updateGrandTotal();
+    }
+
+    function updateGrandTotal() {
+        let total = 0;
+        document.querySelectorAll('.formset-item').forEach(row => {
+            if (!row.classList.contains('to-delete')) {
+                const amount = parseFloat(row.querySelector('.item-amount').value) || 0;
+                total += amount;
+            }
+        });
+        document.getElementById('grand-total').textContent = total.toFixed(2);
+    }
+
+    function deleteItem(button) {
+        const row = button.closest('.formset-item');
+        const visibleItems = document.querySelectorAll('.formset-item:not(.to-delete)');
+
+        // Don't allow deleting if it's the only item
+        if (visibleItems.length <= 1) {
+            alert('At least one item is required');
+            return;
+        }
+
+        // Mark for deletion
+        row.classList.add('to-delete');
+        row.style.display = 'none';
+
+        // Check if there's a DELETE checkbox and mark it
+        const deleteCheckbox = row.querySelector('[name$="-DELETE"]');
+        if (deleteCheckbox) {
+            deleteCheckbox.checked = true;
+        }
+
+        updateGrandTotal();
+    }
+
+    function addItem() {
+        const tbody = document.getElementById('items-container');
+        const newRow = document.createElement('tr');
+        newRow.className = 'formset-item';
+        newRow.setAttribute('data-form-index', formIndex);
+
+        // Build item options
+        let itemOptionsHTML = '<option value="">Select item...</option>';
+        itemOptions.forEach(item => {
+            itemOptionsHTML += `<option value="${item.value}">${item.text}</option>`;
+        });
+
+        newRow.innerHTML = `
+            <td>
+                <select name="items-${formIndex}-item" class="form-control item-item" required>
+                    ${itemOptionsHTML}
+                </select>
+            </td>
+            <td>
+                <select name="items-${formIndex}-batch" class="form-control item-batch" disabled>
+                    <option value="">No batch</option>
+                </select>
+            </td>
+            <td>
+                <input type="number" name="items-${formIndex}-quantity" class="form-control item-quantity" step="0.01" min="0" value="1" required>
+            </td>
+            <td>
+                <input type="number" name="items-${formIndex}-rate" class="form-control item-rate" step="0.01" min="0" value="0" required>
+            </td>
+            <td>
+                <input type="number" name="items-${formIndex}-discount" class="form-control item-discount" step="0.01" min="0" value="0">
+            </td>
+            <td>
+                <input type="text" class="form-control item-amount" readonly value="0.00">
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-danger" onclick="deleteItem(this)">×</button>
+            </td>
+            <input type="hidden" name="items-${formIndex}-id" value="">
+        `;
+
+        tbody.appendChild(newRow);
+
+        // Update management form
+        const totalForms = document.querySelector('[name="items-TOTAL_FORMS"]');
+        totalForms.value = parseInt(totalForms.value) + 1;
+        formIndex++;
+
+        attachEventListeners(newRow);
+    }
+
+    // Load batches for an item
+    async function loadBatches(itemId, batchSelect) {
+        try {
+            const response = await fetch(`/items/${itemId}/batches/api/?transaction_type=${transactionType}`);
+            const data = await response.json();
+            
+            // Clear existing options except "No batch"
+            batchSelect.innerHTML = '<option value="">No batch</option>';
+            
+            if (data.has_batches) {
+                data.batches.forEach((batch, index) => {
+                    const option = document.createElement('option');
+                    option.value = batch.id;
+                    const expiredTag = batch.is_expired ? ' [EXPIRED]' : '';
+                    const stockInfo = `Stock: ${batch.current_stock}`;
+                    option.textContent = `${batch.batch_number} (${stockInfo})${expiredTag}`;
+                    option.dataset.stock = batch.current_stock;
+                    option.dataset.expired = batch.is_expired;
+                    
+                    // Auto-select first batch (LIFO for purchase, FIFO for sale)
+                    if (index === 0) {
+                        option.selected = true;
+                    }
+                    
+                    batchSelect.appendChild(option);
+                });
+                batchSelect.disabled = false;
+            } else {
+                batchSelect.disabled = true;
+            }
+        } catch (error) {
+            console.error('Error loading batches:', error);
+            batchSelect.innerHTML = '<option value="">No batch</option>';
+            batchSelect.disabled = true;
+        }
+    }
+
+    function attachEventListeners(row) {
+        const quantityInput = row.querySelector('.item-quantity');
+        const rateInput = row.querySelector('.item-rate');
+        const discountInput = row.querySelector('.item-discount');
+        const itemSelect = row.querySelector('.item-item');
+
+        if (quantityInput) {
+            quantityInput.addEventListener('input', () => updateItemAmount(row));
+        }
+        if (rateInput) {
+            rateInput.addEventListener('input', () => updateItemAmount(row));
+        }
+        if (discountInput) {
+            discountInput.addEventListener('input', () => updateItemAmount(row));
+        }
+        if (itemSelect) {
+            itemSelect.addEventListener('change', function () {
+                // Auto-fill rate when item is selected
+                const selectedItem = itemOptions.find(p => p.value == this.value);
+                if (selectedItem && rateInput && !rateInput.value) {
+                    rateInput.value = selectedItem.price;
+                    updateItemAmount(row);
+                }
+                
+                // Load batches for the selected item
+                const batchSelect = row.querySelector('.item-batch');
+                if (this.value && batchSelect) {
+                    loadBatches(this.value, batchSelect);
+                } else if (batchSelect) {
+                    batchSelect.innerHTML = '<option value="">No batch</option>';
+                    batchSelect.disabled = true;
+                }
+            });
+        }
+    }
+
+    // Attach listeners to existing items
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.formset-item').forEach(row => {
+            attachEventListeners(row);
+            updateItemAmount(row);
+        });
+        updateGrandTotal();
+    });
+</script>
+{% endblock %}

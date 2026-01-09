@@ -1,0 +1,44 @@
+from django.contrib import admin
+from .models import Item, Batch
+
+
+@admin.register(Item)
+class ItemAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'unit', 'current_stock', 'purchase_price', 'sale_price')
+    list_filter = ('unit',)
+    search_fields = ('name', 'code')
+    readonly_fields = ['current_stock', 'created_at', 'updated_at']
+    
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'code', 'description', 'unit')
+        }),
+        ('Pricing', {
+            'fields': ('purchase_price', 'sale_price')
+        }),
+        ('Stock Management', {
+            'fields': ('current_stock', 'low_stock_alert')
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    def is_low_stock(self, obj):
+        return obj.is_low_stock()
+    is_low_stock.boolean = True
+    is_low_stock.short_description = 'Low Stock'
+
+
+@admin.register(Batch)
+class BatchAdmin(admin.ModelAdmin):
+    list_display = ('batch_number', 'item', 'manufacturing_date', 'expiry_date', 'current_stock', 'is_expired')
+    list_filter = ('item', 'manufacturing_date', 'expiry_date')
+    search_fields = ('batch_number', 'item__name')
+    readonly_fields = ('current_stock', 'created_at', 'updated_at')
+    
+    def is_expired(self, obj):
+        return obj.is_expired()
+    is_expired.boolean = True
+    is_expired.short_description = 'Expired'

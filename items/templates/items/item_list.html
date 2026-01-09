@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Items - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Items
+        <a href="{% url 'item_add' %}" class="btn btn-primary btn-sm float-right">Add New Item</a>
+    </div>
+
+    <!-- Search and Filter -->
+    <form method="get" style="padding: 1rem; background: #f8f9fa;">
+        <div class="row">
+            <div class="col-6">
+                <input type="text" name="search" class="form-control" placeholder="Search Items..."
+                    value="{{ request.GET.search }}">
+            </div>
+            <div class="col-3">
+                <select name="low_stock" id="lowStockFilter" class="form-control" data-url-param="low_stock">
+                    <option value="">All Items</option>
+                    <option value="true">Low Stock Only</option>
+                </select>
+            </div>
+            <div class="col-3">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a href="{% url 'item_list' %}" class="btn btn-secondary">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    {% if items %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Code</th>
+                <th>Unit</th>
+                <th>Purchase Price</th>
+                <th>Sale Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></td>
+                <td>{{ item.code|default:"-" }}</td>
+                <td>{{ item.get_unit_display }}</td>
+                <td>₹{{ item.purchase_price|floatformat:2 }}</td>
+                <td>₹{{ item.sale_price|floatformat:2 }}</td>
+                <td>
+                    {% if item.is_low_stock %}
+                    <span class="badge badge-danger">{{ item.current_stock }} {{ item.unit }}</span>
+                    {% else %}
+                    {{ item.current_stock }} {{ item.unit }}
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'item_edit' item.pk %}" class="btn btn-sm btn-primary">Edit</a>
+                    <button onclick="openDeleteModal({{ item.pk }}, '{{ item.name|escapejs }}', '{% url 'item_delete' item.pk %}', 'Are you sure you want to delete item &quot;{{ item.name|escapejs }}&quot;? This action cannot be undone.')" class="btn btn-sm btn-danger">Delete</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No items found. <a href="{% url 'item_add' %}">Add a new item</a></p>
+    {% endif %}
+</div>
+
+<!-- Include Delete Modal -->
+{% include 'items/item_confirm_delete.html' %}
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'filter-utils.js' %}"></script>
+<script src="{% static 'modal.js' %}"></script>
+{% endblock %}

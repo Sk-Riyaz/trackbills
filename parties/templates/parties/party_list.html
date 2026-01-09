@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Parties - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Parties
+        <a href="{% url 'party_add' %}" class="btn btn-primary btn-sm float-right">Add New Party</a>
+    </div>
+
+    <!-- Search and Filter -->
+    <form method="get" style="padding: 1rem; background: #f8f9fa;">
+        <div class="row">
+            <div class="col-6">
+                <input type="text" name="search" class="form-control" placeholder="Search by name, contact, or email"
+                    value="{{ request.GET.search }}">
+            </div>
+            <div class="col-3">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a href="{% url 'party_list' %}" class="btn btn-secondary">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    {% if parties %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Contact</th>
+                <th>Balance</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for party in parties %}
+            <tr>
+                <td><a href="{% url 'party_detail' party.pk %}">{{ party.name }}</a></td>
+                <td>{{ party.contact_no }}</td>
+                <td>
+                    {% if party.balance > 0 %}
+                    <span class="badge badge-success">To Receive: ₹{{ party.balance|floatformat:2 }}</span>
+                    {% elif party.balance < 0 %} <span class="badge badge-danger">To Pay: ₹{{
+                        party.balance|floatformat:2 }}</span>
+                        {% else %}
+                        <span class="badge">₹0.00</span>
+                        {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'party_edit' party.pk %}" class="btn btn-sm btn-primary">Edit</a>
+                    <button onclick="openDeleteModal({{ party.pk }}, '{{ party.name|escapejs }}', '{% url 'party_delete' party.pk %}', 'Are you sure you want to delete party &quot;{{ party.name|escapejs }}&quot;? This action cannot be undone.')" class="btn btn-sm btn-danger">Delete</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No parties found. <a href="{% url 'party_add' %}">Add a new party</a></p>
+    {% endif %}
+</div>
+
+<!-- Include Delete Modal -->
+{% include 'parties/party_confirm_delete.html' %}
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'filter-utils.js' %}"></script>
+<script src="{% static 'modal.js' %}"></script>
+{% endblock %}
