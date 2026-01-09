@@ -9,12 +9,22 @@
     <form method="post">
         {% csrf_token %}
 
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
         <div class="row">
             <div class="col-6">
                 <div class="form-group">
                     <label for="{{ form.name.id_for_label }}">Item Name *</label>
                     {{ form.name }}
-                    {% if form.name.errors %}<div class="alert alert-danger">{{ form.name.errors }}</div>{% endif %}
+                    {% if form.name.errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.name.errors %}{{ error }}{% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
             </div>
 
@@ -22,6 +32,11 @@
                 <div class="form-group">
                     <label for="{{ form.code.id_for_label }}">Item Code/SKU</label>
                     {{ form.code }}
+                    {% if form.code.errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.code.errors %}{{ error }}{% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

@@ -19,6 +19,37 @@ class ItemForm(forms.ModelForm):
             'low_stock_alert': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
     
+    def clean_name(self):
+        name = self.cleaned_data.get('name')
+        if name:
+            # Check for duplicate name (case-insensitive)
+            qs = Item.objects.filter(name__iexact=name)
+            
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            
+            if qs.exists():
+                raise forms.ValidationError("An item with this name already exists.")
+        
+        return name
+    
+    def clean_code(self):
+        code = self.cleaned_data.get('code')
+        # Only check for duplicates if code is provided (it's optional)
+        if code:
+            # Check for duplicate code (case-insensitive)
+            qs = Item.objects.filter(code__iexact=code)
+            
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            
+            if qs.exists():
+                raise forms.ValidationError("An item with this code already exists.")
+        
+        return code
+    
     def clean_purchase_price(self):
         price = self.cleaned_data.get('purchase_price')
         if price and price < 0:

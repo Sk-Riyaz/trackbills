@@ -36,6 +36,23 @@ class ItemCreateView(CreateView):
     form_class = ItemForm
     template_name = 'items/item_form.html'
     success_url = reverse_lazy('item_list')
+    
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except Exception as e:
+            # Handle database integrity errors as a safety net
+            from django.db import IntegrityError
+            if isinstance(e, IntegrityError):
+                error_message = str(e)
+                if 'unique_item_name_case_insensitive' in error_message:
+                    form.add_error('name', 'An item with this name already exists.')
+                elif 'unique_item_code_case_insensitive' in error_message:
+                    form.add_error('code', 'An item with this code already exists.')
+                else:
+                    form.add_error(None, 'A database error occurred. Please check your input.')
+                return self.form_invalid(form)
+            raise
 
 
 class ItemUpdateView(UpdateView):
@@ -43,6 +60,23 @@ class ItemUpdateView(UpdateView):
     form_class = ItemForm
     template_name = 'items/item_form.html'
     success_url = reverse_lazy('item_list')
+    
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except Exception as e:
+            # Handle database integrity errors as a safety net
+            from django.db import IntegrityError
+            if isinstance(e, IntegrityError):
+                error_message = str(e)
+                if 'unique_item_name_case_insensitive' in error_message:
+                    form.add_error('name', 'An item with this name already exists.')
+                elif 'unique_item_code_case_insensitive' in error_message:
+                    form.add_error('code', 'An item with this code already exists.')
+                else:
+                    form.add_error(None, 'A database error occurred. Please check your input.')
+                return self.form_invalid(form)
+            raise
 
 
 class ItemDeleteView(DeleteView):
