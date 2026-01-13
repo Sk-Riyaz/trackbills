@@ -34,6 +34,12 @@
         <h4>Items</h4>
 
         {{ formset.management_form }}
+        
+        {% if formset.non_form_errors %}
+        <div class="alert alert-danger">
+            <strong>Error:</strong> {{ formset.non_form_errors }}
+        </div>
+        {% endif %}
 
         <table class="table table-bordered" id="items-table">
             <thead>
@@ -49,8 +55,13 @@
             </thead>
             <tbody id="items-container">
                 {% for item_form in formset %}
-                <tr class="formset-item" data-form-index="{{ forloop.counter0 }}">
-                    <td>{{ item_form.item }}</td>
+                <tr class="formset-item {% if item_form.errors %}table-danger{% endif %}" data-form-index="{{ forloop.counter0 }}">
+                    <td>
+                        {{ item_form.item }}
+                        {% if item_form.item.errors %}
+                        <div class="text-danger small">{{ item_form.item.errors }}</div>
+                        {% endif %}
+                    </td>
                     <td class="batch-cell">
                         <select name="items-{{ forloop.counter0 }}-batch" class="form-control item-batch">
                             <option value="">No batch</option>
@@ -194,7 +205,9 @@
         totalForms.value = parseInt(totalForms.value) + 1;
         formIndex++;
 
+        // Attach event listeners and trigger initial calculation
         attachEventListeners(newRow);
+        updateItemAmount(newRow);
     }
 
     // Load batches for an item
@@ -253,7 +266,7 @@
             itemSelect.addEventListener('change', function () {
                 // Auto-fill rate when item is selected
                 const selectedItem = itemOptions.find(p => p.value == this.value);
-                if (selectedItem && rateInput && !rateInput.value) {
+                if (selectedItem && rateInput) {
                     rateInput.value = selectedItem.price;
                     updateItemAmount(row);
                 }
@@ -272,10 +285,19 @@
 
     // Attach listeners to existing items
     document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.formset-item').forEach(row => {
-            attachEventListeners(row);
-            updateItemAmount(row);
-        });
+        const existingItems = document.querySelectorAll('.formset-item');
+        
+        // If no items exist, add one
+        if (existingItems.length === 0) {
+            addItem();
+        } else {
+            // Attach listeners to existing items
+            existingItems.forEach(row => {
+                attachEventListeners(row);
+                updateItemAmount(row);
+            });
+        }
+        
         updateGrandTotal();
     });
 </script>

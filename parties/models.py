@@ -46,7 +46,7 @@ class Party(models.Model):
         ]
     
     def __str__(self):
-        return f"{self.name} ({self.get_party_type_display()})"
+        return f"{self.name}"
     
     def save(self, *args, **kwargs):
         """Initialize balance with opening balance on first save"""

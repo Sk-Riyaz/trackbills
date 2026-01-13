@@ -2,6 +2,9 @@ from django.db.models.signals import post_save, post_delete, pre_delete
 from django.dispatch import receiver
 from django.db import models
 from .models import Transaction, TransactionItem
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # Store old values before deletion for rollback
@@ -19,27 +22,6 @@ def store_item_before_delete(sender, instance, **kwargs):
     }
 
 
-@receiver(post_save, sender=TransactionItem)
-def update_stock_and_balance_on_save(sender, instance, created, **kwargs):
-    """Update item stock and party balance when transaction item is saved"""
-    if created:
-        item = instance.item
-        transaction = instance.transaction
-        party = transaction.party
-        
-        # Update item stock
-        if transaction.transaction_type == 'PURCHASE':
-            # Purchase increases stock
-            item.current_stock += instance.quantity
-        else:  # SALE
-            # Sale decreases stock
-            item.current_stock -= instance.quantity
-        
-        item.save(update_fields=['current_stock'])
-        
-        # Update party balance (only once per transaction via signal on total update)
-        # We'll handle this after all items are added
-        transaction.calculate_total()
 
 
 @receiver(post_delete, sender=TransactionItem)
@@ -73,22 +55,34 @@ def update_stock_and_balance_on_delete(sender, instance, **kwargs):
 @receiver(post_save, sender=Transaction)
 def update_party_balance_on_transaction_save(sender, instance, created, **kwargs):
     """Update party balance when transaction total changes"""
-    if not created:
-        # Only update balance when total_amount changes
-        # On creation, balance will be 0 initially
-        return
-    
     party = instance.party
     
-    # Update party balance
-    if instance.transaction_type == 'PURCHASE':
-        # Purchase from supplier: we owe them money (negative balance = To Pay)
-        party.balance -= instance.total_amount
-    else:  # SALE
-        # Sale to customer: they owe us money (positive balance = To Receive)
-        party.balance += instance.total_amount
+    if created:
+        # On creation, balance is already 0, so we'll update when total is calculated
+        logger.info(f"Transaction {instance.transaction_number} created, balance will update on total calculation")
+        return
     
-    party.save(update_fields=['balance'])
+    # On update, check if total_amount changed by fetching from DB
+    # We need to track the old value
+    if hasattr(instance, '_old_total_amount'):
+        old_amount = instance._old_total_amount
+        new_amount = instance.total_amount
+        
+        if old_amount != new_amount:
+            # Calculate the difference
+            difference = new_amount - old_amount
+            
+            # Update party balance based on transaction type
+            if instance.transaction_type == 'PURCHASE':
+                # Purchase: we owe more (or less)
+                party.balance -= difference
+            else:  # SALE
+                # Sale: they owe us more (or less)
+                party.balance += difference
+            
+            logger.info(f"Updated {party.name} balance by {difference:+.2f} for {instance.transaction_number}. New balance: ₹{party.balance:.2f}")
+            party.save(update_fields=['balance'])
+
 
 
 @receiver(post_delete, sender=Transaction)
@@ -96,10 +90,13 @@ def update_party_balance_on_transaction_delete(sender, instance, **kwargs):
     """Reverse party balance when transaction is deleted"""
     party = instance.party
     
+    logger.info(f"Deleting transaction {instance.transaction_number}, reversing balance of ₹{instance.total_amount:.2f}")
+    
     # Reverse balance changes
     if instance.transaction_type == 'PURCHASE':
         party.balance += instance.total_amount
     else:  # SALE
         party.balance -= instance.total_amount
     
+    logger.info(f"Reversed {party.name} balance by ₹{instance.total_amount:.2f}. New balance: ₹{party.balance:.2f}")
     party.save(update_fields=['balance'])

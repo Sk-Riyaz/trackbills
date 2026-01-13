@@ -89,6 +89,14 @@ class ItemDetailView(DetailView):
     model = Item
     template_name = 'items/item_detail.html'
     context_object_name = 'item'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Get recent transactions for this item
+        context['transactions'] = self.object.transactionitem_set.select_related(
+            'transaction', 'transaction__party'
+        ).order_by('-transaction__transaction_date')[:20]
+        return context
 
 
 # Batch Management Views
@@ -200,8 +208,8 @@ def get_item_batches(request, item_id):
         batch_data.append({
             'id': batch.id,
             'batch_number': batch.batch_number,
-            'manufacturing_date': batch.manufacturing_date.strftime('%Y-%m-%d'),
-            'expiry_date': batch.expiry_date.strftime('%Y-%m-%d'),
+            'manufacturing_date': batch.manufacturing_date.strftime('%Y-%m-%d') if batch.manufacturing_date else None,
+            'expiry_date': batch.expiry_date.strftime('%Y-%m-%d') if batch.expiry_date else None,
             'current_stock': float(batch.current_stock),
             'is_expired': batch.is_expired(),
         })

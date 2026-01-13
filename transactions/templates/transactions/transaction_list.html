@@ -48,7 +48,8 @@
         <tbody>
             {% for transaction in transactions %}
             <tr>
-                <td><a href="{% url 'transaction_detail' transaction.pk %}">{{ transaction.transaction_number }}</a>
+                <td>
+                    <a href="{% url 'transaction_detail' transaction.pk %}">{{ transaction.transaction_number }}</a>
                 </td>
                 <td>
                     <span
@@ -60,7 +61,8 @@
                 <td>{{ transaction.transaction_date }}</td>
                 <td>₹{{ transaction.total_amount|floatformat:2 }}</td>
                 <td>
-                    <a href="{% url 'transaction_detail' transaction.pk %}" class="btn btn-sm btn-primary">View</a>
+                    <a href="{% url 'transaction_detail' transaction.pk %}" class="btn btn-sm btn-info">View</a>
+                    <a href="{% url 'transaction_edit' transaction.pk %}" class="btn btn-sm btn-primary">Edit</a>
                     <button onclick="openDeleteModal({{ transaction.pk }}, '{{ transaction.transaction_number }}', '{% url 'transaction_delete' transaction.pk %}', 'Are you sure you want to delete transaction &quot;{{ transaction.transaction_number }}&quot;? This will reverse all stock and balance changes. This action cannot be undone.')" class="btn btn-sm btn-danger">Delete</button>
                 </td>
             </tr>

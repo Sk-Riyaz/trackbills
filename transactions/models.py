@@ -2,7 +2,9 @@ from django.db import models
 from django.utils import timezone
 from parties.models import Party
 from items.models import Item
+import logging
 
+logger = logging.getLogger(__name__)
 
 class Transaction(models.Model):
     """Model for purchase and sale transactions"""
@@ -53,6 +55,9 @@ class Transaction(models.Model):
     
     def calculate_total(self):
         """Calculate total from all transaction items"""
+        # Store old amount for signal handler
+        self._old_total_amount = self.total_amount
+        
         total = self.items.aggregate(
             total=models.Sum('amount')
         )['total'] or 0
@@ -104,7 +109,7 @@ class TransactionItem(models.Model):
     def _update_stock(self, is_new, old_quantity=0, old_batch=None):
         """Update item and batch stock levels based on transaction type"""
         quantity_change = self.quantity if is_new else (self.quantity - old_quantity)
-        
+        logger.info(f"Updating stock for {self.item.name}: {quantity_change}")
         # Determine stock change based on transaction type
         if self.transaction.transaction_type == 'PURCHASE':
             stock_change = quantity_change  # Increase stock

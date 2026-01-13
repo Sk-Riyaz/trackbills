@@ -74,8 +74,8 @@ class Batch(models.Model):
     
     item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name='batches')
     batch_number = models.CharField(max_length=50)
-    manufacturing_date = models.DateField()
-    expiry_date = models.DateField()
+    manufacturing_date = models.DateField(blank=True, null=True)
+    expiry_date = models.DateField(blank=True, null=True)
     current_stock = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -96,5 +96,7 @@ class Batch(models.Model):
     
     def is_expired(self):
         """Check if batch is expired"""
+        if not self.expiry_date:
+            return False
         from django.utils import timezone
         return self.expiry_date < timezone.now().date()

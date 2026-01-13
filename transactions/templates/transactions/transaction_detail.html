@@ -16,8 +16,7 @@
         <div class="col-6">
             <h3>{{ transaction.transaction_number }}</h3>
             <p><strong>Date:</strong> {{ transaction.transaction_date }}</p>
-            <p><strong>Party:</strong> <a href="{% url 'party_detail' transaction.party.pk %}">{{ transaction.party.name
-                    }}</a></p>
+            <p><strong>Party:</strong> <a href="{% url 'party_detail' transaction.party.pk %}">{{ transaction.party.name }}</a></p>
             {% if transaction.notes %}<p><strong>Notes:</strong> {{ transaction.notes }}</p>{% endif %}
         </div>
 
@@ -63,6 +62,7 @@
 
 <div class="mt-3">
     <a href="{% url 'transaction_list' %}" class="btn btn-secondary">Back to List</a>
+    <a href="{% url 'transaction_edit' transaction.pk %}" class="btn btn-primary">Edit</a>
     <a href="{% url 'transaction_delete' transaction.pk %}" class="btn btn-danger">Delete</a>
 </div>
 {% endblock %}

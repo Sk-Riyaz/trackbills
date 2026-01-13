@@ -25,11 +25,10 @@
             <p><strong>Current Balance:</strong>
                 {% if party.balance > 0 %}
                 <span class="badge badge-success">To Receive: ₹{{ party.balance|floatformat:2 }}</span>
-                {% elif party.balance < 0 %} <span class="badge badge-danger">To Pay: ₹{{ party.balance|floatformat:2
-                    }}</span>
-                    {% else %}
-                    <span class="badge">₹0.00</span>
-                    {% endif %}
+                {% elif party.balance < 0 %} <span class="badge badge-danger">To Pay: ₹{{ party.balance|floatformat:2 }}</span>
+                {% else %}
+                <span class="badge">₹0.00</span>
+                {% endif %}
             </p>
         </div>
     </div>
@@ -50,11 +49,16 @@
         <tbody>
             {% for transaction in transactions %}
             <tr>
-                <td><a href="{% url 'transaction_detail' transaction.pk %}">{{ transaction.transaction_number }}</a>
+                <td>
+                    <a href="{% url 'transaction_detail' transaction.pk %}">
+                        {{ transaction.transaction_number }}
+                    </a>
                 </td>
-                <td><span
-                        class="badge {% if transaction.transaction_type == 'PURCHASE' %}badge-warning{% else %}badge-success{% endif %}">{{
-                        transaction.get_transaction_type_display }}</span></td>
+                <td>
+                    <span class="badge {% if transaction.transaction_type == 'PURCHASE' %}badge-warning{% else %}badge-success{% endif %}">
+                        {{ transaction.get_transaction_type_display }}
+                    </span>
+                </td>
                 <td>{{ transaction.transaction_date }}</td>
                 <td>₹{{ transaction.total_amount|floatformat:2 }}</td>
             </tr>

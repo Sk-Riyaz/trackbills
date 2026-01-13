@@ -41,11 +41,11 @@
                 <td>
                     {% if party.balance > 0 %}
                     <span class="badge badge-success">To Receive: ₹{{ party.balance|floatformat:2 }}</span>
-                    {% elif party.balance < 0 %} <span class="badge badge-danger">To Pay: ₹{{
-                        party.balance|floatformat:2 }}</span>
-                        {% else %}
-                        <span class="badge">₹0.00</span>
-                        {% endif %}
+                    {% elif party.balance < 0 %}
+                    <span class="badge badge-danger">To Pay: ₹{{ party.balance|floatformat:2 }}</span>
+                    {% else %}
+                    <span class="badge">₹0.00</span>
+                    {% endif %}
                 </td>
                 <td>
                     <a href="{% url 'party_edit' party.pk %}" class="btn btn-sm btn-primary">Edit</a>

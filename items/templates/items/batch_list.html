@@ -25,8 +25,8 @@
             {% for batch in batches %}
             <tr>
                 <td><a href="{% url 'batch_detail' batch.pk %}">{{ batch.batch_number }}</a></td>
-                <td>{{ batch.manufacturing_date }}</td>
-                <td>{{ batch.expiry_date }}</td>
+                <td>{{ batch.manufacturing_date|default:"N/A" }}</td>
+                <td>{{ batch.expiry_date|default:"N/A" }}</td>
                 <td>{{ batch.current_stock }} {{ item.unit }}</td>
                 <td>
                     {% if batch.is_expired %}

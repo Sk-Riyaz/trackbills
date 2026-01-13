@@ -3,7 +3,8 @@ from django.db.models import Sum, Count
 from parties.models import Party
 from items.models import Item
 from transactions.models import Transaction
-
+import logging
+logger = logging.getLogger(__name__)
 
 def dashboard(request):
     """Dashboard view with summary statistics"""
@@ -15,7 +16,7 @@ def dashboard(request):
     
     # Low stock items
     low_stock_items = [p for p in Item.objects.all() if p.is_low_stock()]
-    
+    logger.info(f"Low stock items: {low_stock_items}")
     # Transaction statistics
     total_purchases = Transaction.objects.filter(transaction_type='PURCHASE').aggregate(
         total=Sum('total_amount')
