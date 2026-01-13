@@ -33,11 +33,11 @@
         <hr>
         <h4>Items</h4>
 
-        {{ formset.management_form }}
+        {{ items_formset.management_form }}
         
-        {% if formset.non_form_errors %}
+        {% if items_formset.non_form_errors %}
         <div class="alert alert-danger">
-            <strong>Error:</strong> {{ formset.non_form_errors }}
+            <strong>Error:</strong> {{ items_formset.non_form_errors }}
         </div>
         {% endif %}
 
@@ -54,7 +54,7 @@
                 </tr>
             </thead>
             <tbody id="items-container">
-                {% for item_form in formset %}
+                {% for item_form in items_formset %}
                 <tr class="formset-item {% if item_form.errors %}table-danger{% endif %}" data-form-index="{{ forloop.counter0 }}">
                     <td>
                         {{ item_form.item }}
@@ -105,11 +105,11 @@
 
 {% block extra_js %}
 <script>
-    let formIndex = {{ formset.total_form_count }};
+    let formIndex = {{ items_formset.total_form_count }};
     const transactionType = '{{ transaction_type }}';  // 'PURCHASE' or 'SALE'
     
     const itemOptions = [
-        {% for item in formset.form.fields.item.queryset %}
+        {% for item in items_formset.form.fields.item.queryset %}
         { value: '{{ item.id }}', text: '{{ item.name }}', price: {{ item.sale_price|default:0 }} },
         {% endfor %}
     ];

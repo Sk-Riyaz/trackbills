@@ -63,6 +63,11 @@
 <div class="mt-3">
     <a href="{% url 'transaction_list' %}" class="btn btn-secondary">Back to List</a>
     <a href="{% url 'transaction_edit' transaction.pk %}" class="btn btn-primary">Edit</a>
+    {% if transaction.transaction_type == 'SALE' %}
+    <a href="{% url 'transaction_invoice' transaction.pk %}" class="btn btn-success" target="_blank">
+        📄 Download Invoice PDF
+    </a>
+    {% endif %}
     <button onclick="openDeleteModal({{ transaction.pk }}, '{{ transaction.transaction_number }}', '{% url 'transaction_delete' transaction.pk %}', 'Are you sure you want to delete transaction &quot;{{ transaction.transaction_number }}&quot;? This will reverse all stock and balance changes.')" class="btn btn-danger">Delete</button>
 </div>
 

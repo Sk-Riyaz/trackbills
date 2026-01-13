@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Third-party apps
+    'rest_framework',
+    'drf_spectacular',
     # Custom apps
     'parties',
     'items',
@@ -180,4 +183,35 @@ LOGGING = {
         'handlers': ['console', 'file'],
         'level': 'INFO',
     },
+}
+
+# Django REST Framework Settings
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+    'DEFAULT_FILTER_BACKENDS': [
+        'rest_framework.filters.SearchFilter',
+        'rest_framework.filters.OrderingFilter',
+    ],
+}
+
+# drf-spectacular Settings
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'TrackBills API',
+    'DESCRIPTION': 'Complete API documentation for TrackBills - Inventory, Transactions & Manufacturing Management System',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+}
+
+# Invoice Settings
+INVOICE_SETTINGS = {
+    'COMPANY_NAME': 'TrackBills',
+    'COMPANY_ADDRESS': 'Your Business Address Line 1\nCity, State - PIN Code',
+    'COMPANY_PHONE': '+91-XXXXXXXXXX',
+    'COMPANY_EMAIL': 'info@trackbills.com',
+    'COMPANY_GSTIN': '',  # Optional: Add your GSTIN if applicable
+    'INVOICE_PREFIX': 'INV-',
+    'TERMS_AND_CONDITIONS': 'Payment due within 30 days. Thank you for your business!',
 }
