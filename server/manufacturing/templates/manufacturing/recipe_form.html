@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">{{ title }}</div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.finished_product.id_for_label }}">{{ form.finished_product.label }} *</label>
+                        {{ form.finished_product }}
+                        {% if form.finished_product.errors %}
+                        <div class="alert alert-danger mt-2">{{ form.finished_product.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">The item that will be manufactured</small>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.raw_material.id_for_label }}">{{ form.raw_material.label }} *</label>
+                        {{ form.raw_material }}
+                        {% if form.raw_material.errors %}
+                        <div class="alert alert-danger mt-2">{{ form.raw_material.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">The raw material/ingredient needed</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.quantity_needed.id_for_label }}">{{ form.quantity_needed.label }} *</label>
+                {{ form.quantity_needed }}
+                {% if form.quantity_needed.errors %}
+                <div class="alert alert-danger mt-2">{{ form.quantity_needed.errors }}</div>
+                {% endif %}
+                <small class="form-text text-muted">How much of the raw material is needed to make one unit of the finished product</small>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary">Save Recipe</button>
+            <a href="{% url 'recipe_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

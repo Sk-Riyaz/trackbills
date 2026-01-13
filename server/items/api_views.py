@@ -27,7 +27,7 @@ class ItemViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def low_stock(self, request):
         """Get items with stock below low stock alert level"""
-        items = Item.objects.filter(current_stock__lte=F('low_stock_alert'))
+        items = Item.objects.filter(current_stock__lte=F('min_stock_qty'))
         serializer = self.get_serializer(items, many=True)
         return Response(serializer.data)
     

@@ -25,7 +25,7 @@ class Migration(migrations.Migration):
                 ('sale_price', models.DecimalField(blank=True, decimal_places=2, default=0, help_text='Default sale rate', max_digits=10, null=True)),
                 ('discount', models.DecimalField(decimal_places=2, default=0, help_text='Default discount', max_digits=10)),
                 ('current_stock', models.DecimalField(decimal_places=2, default=0, help_text='Auto-updated on transactions', max_digits=10)),
-                ('low_stock_alert', models.DecimalField(decimal_places=2, default=0, help_text='Alert when stock falls below this level', max_digits=10)),
+                ('min_stock_qty', models.DecimalField(decimal_places=2, default=0, help_text='Alert when stock falls below this level', max_digits=10)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
             ],

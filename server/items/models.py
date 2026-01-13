@@ -1,27 +1,25 @@
 from enum import unique
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 
+
+class Unit(models.Model):
+    name = models.CharField(max_length=10)
+    short_name = models.CharField(max_length=10)
+    is_deletable = models.BooleanField(default=True)
+    is_editable = models.BooleanField(default=True)
+    
+    def __str__(self):
+        return self.name
 
 class Item(models.Model):
     """Model for Items"""
     
-    UNIT_CHOICES = [
-        ('Unit', 'Unit'),
-        ('KG', 'Kilogram'),
-        ('G', 'Gram'),
-        ('L', 'Litre'),
-        ('ML', 'Millilitre'),
-        ('M', 'Metre'),
-        ('FT', 'Feet'),
-        ('BOX', 'Box'),
-        ('DOZEN', 'Dozen'),
-    ]
-    
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=50, blank=True, null=True, help_text="SKU/Item Code")
     description = models.TextField(blank=True, null=True)
-    unit = models.CharField(max_length=10, choices=UNIT_CHOICES, default=None)
+    unit = models.ForeignKey(Unit, on_delete=models.PROTECT)
     
     # Pricing
     purchase_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, default=0, help_text="Default purchase rate")
@@ -35,7 +33,7 @@ class Item(models.Model):
         default=0,
         help_text="Auto-updated on transactions"
     )
-    low_stock_alert = models.DecimalField(
+    min_stock_qty = models.DecimalField(
         max_digits=10, 
         decimal_places=2, 
         default=0,
@@ -72,7 +70,7 @@ class Item(models.Model):
     
     def is_low_stock(self):
         """Check if item is low on stock"""
-        return self.current_stock <= self.low_stock_alert if self.low_stock_alert > 0 else False
+        return self.current_stock <= self.min_stock_qty if self.min_stock_qty > 0 else False
 
 
 class Batch(models.Model):
@@ -88,21 +86,26 @@ class Batch(models.Model):
         default=0,
         help_text="Auto-updated on transactions"
     )
+    opening_stock = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Opening stock for the batch"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
-        db_table = 'items_batch'
+        db_table = 'items_stock_tracking'
         unique_together = [('item', 'batch_number')]
         ordering = ['-created_at']  # LIFO ordering for purchases
-        verbose_name_plural = "Batches"
+        verbose_name_plural = "Stock Tracking"
     
     def __str__(self):
-        return f"{self.item.name} - Batch {self.batch_number}"
+        return f"{self.item.name} - {self.batch_number}"
     
     def is_expired(self):
         """Check if batch is expired"""
         if not self.expiry_date:
             return False
-        from django.utils import timezone
         return self.expiry_date < timezone.now().date()

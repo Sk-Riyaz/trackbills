@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from parties.api_views import PartyViewSet
 from items.api_views import ItemViewSet, BatchViewSet
 from transactions.api_views import TransactionViewSet
-from manufacturing.api_views import BOMViewSet, ProductionOrderViewSet, StockLedgerViewSet
+# from manufacturing.api_views import BOMViewSet, ProductionOrderViewSet, StockLedgerViewSet
 
 # Create router and register viewsets
 router = DefaultRouter()
@@ -13,9 +13,9 @@ router.register(r'parties', PartyViewSet, basename='party')
 router.register(r'items', ItemViewSet, basename='item')
 router.register(r'batches', BatchViewSet, basename='batch')
 router.register(r'transactions', TransactionViewSet, basename='transaction')
-router.register(r'boms', BOMViewSet, basename='bom')
-router.register(r'production-orders', ProductionOrderViewSet, basename='production-order')
-router.register(r'stock-ledger', StockLedgerViewSet, basename='stock-ledger')
+# router.register(r'boms', BOMViewSet, basename='bom')
+# router.register(r'production-orders', ProductionOrderViewSet, basename='production-order')
+# router.register(r'stock-ledger', StockLedgerViewSet, basename='stock-ledger')
 
 urlpatterns = [
     path('', include(router.urls)),

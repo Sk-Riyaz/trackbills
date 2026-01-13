@@ -112,7 +112,7 @@
                     <tr>
                         <td><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></td>
                         <td class="badge badge-danger">{{ item.current_stock }} {{ item.unit }}</td>
-                        <td>{{ item.low_stock_alert }} {{ item.unit }}</td>
+                        <td>{{ item.min_stock_qty }} {{ item.unit }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

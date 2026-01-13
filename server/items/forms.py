@@ -7,7 +7,7 @@ class ItemForm(forms.ModelForm):
         model = Item
         fields = [
             'name', 'code', 'description', 'unit',
-            'purchase_price', 'sale_price', 'low_stock_alert'
+            'purchase_price', 'sale_price', 'min_stock_qty'
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter Item Name'}),
@@ -16,7 +16,7 @@ class ItemForm(forms.ModelForm):
             'unit': forms.Select(attrs={'class': 'form-control'}),
             'purchase_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'sale_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
-            'low_stock_alert': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'min_stock_qty': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
     
     def clean_name(self):

@@ -17,7 +17,7 @@ class ItemAdmin(admin.ModelAdmin):
             'fields': ('purchase_price', 'sale_price')
         }),
         ('Stock Management', {
-            'fields': ('current_stock', 'low_stock_alert')
+            'fields': ('current_stock', 'min_stock_qty')
         }),
         ('Timestamps', {
             'fields': ('created_at', 'updated_at'),
