@@ -1,48 +1,92 @@
+wrapper_path := `which virtualenvwrapper.sh`
+venv_name := 'trackbills'
+venv_path := env_var("WORKON_HOME") + venv_name
+
+python_path := env_var("WORKON_HOME") + "/" + venv_name + "/bin/python"
+
 # List available recipes
 default:
     @just --list
 
+# ============================================
+# Backend Commands
+# ============================================
+
+install:
+    #!/bin/bash
+    set -e
+    cd server && {{python_path}} -m pip install -r requirements.txt
+
 # Run the Django development server
-runserver:
-    python manage.py runserver
+backend: install
+    cd server && {{python_path}} manage.py runserver
 
 # Apply database migrations
-migrate:
-    python manage.py migrate
+migrate: install
+    cd server && {{python_path}} manage.py migrate
 
-# Create new migrations
-makemigrations:
-    python manage.py makemigrations
+# Create new migrations for all apps
+makemigrations: install
+    cd server && {{python_path}} manage.py makemigrations parties items transactions manufacturing
 
-# Apply migrations and run server
-dev: migrate runserver
+# ============================================
+# Frontend Commands
+# ============================================
+
+# Install frontend dependencies
+frontend-install:
+    cd frontend && npm install
+
+# Run the React development server
+frontend:
+    cd frontend && npm run dev
+
+# Build frontend for production
+frontend-build:
+    cd frontend && npm run build
+
+# Preview production build
+frontend-preview:
+    cd frontend && npm run preview
+
+# ============================================
+# Development Commands
+# ============================================
+
+# Run both backend and frontend servers concurrently
+dev:
+    @echo "Starting backend and frontend servers..."
+    @just backend & just frontend
+
+# Apply migrations and run both servers
+start: migrate dev
 
 # Create a superuser
 createsuperuser:
-    python manage.py createsuperuser
+    cd server && python manage.py createsuperuser
 
 # Open Django shell
 shell:
-    python manage.py shell
+    cd server && python manage.py shell
 
 # Collect static files
 collectstatic:
-    python manage.py collectstatic --noinput
+    cd server && python manage.py collectstatic --noinput
 
 # Run tests
 test:
-    python manage.py test
+    cd server && python manage.py test
 
 # Check for deployment issues
 check:
-    python manage.py check
+    cd server && python manage.py check
 
 # Show migrations status
 showmigrations:
-    python manage.py showmigrations
+    cd server && python manage.py showmigrations
 
 # Reset database (DANGEROUS: removes all data)
 reset-db:
-    rm -f db.sqlite3
-    python manage.py migrate
+    cd server && rm -f db.sqlite3
+    cd server && python manage.py migrate
     @echo "Database reset complete. Create a new superuser with 'just createsuperuser'"
