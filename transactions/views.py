@@ -17,8 +17,8 @@ class TransactionListView(ListView):
     paginate_by = 20
     
     def get_queryset(self):
-        queryset = super().get_queryset()
-        transaction_type = self.request.GET.get('type')
+        queryset = super().get_queryset().filter(is_deleted=False)
+        transaction_type = self.request.GET.get('transaction_type')
         search = self.request.GET.get('search')
         
         if transaction_type:
@@ -67,6 +67,23 @@ class TransactionCreateView(View):
             
             formset = TransactionItemFormSet(request.POST, instance=transaction)
             if formset.is_valid():
+                # Check if there's at least one item (excluding deleted forms)
+                has_items = any(
+                    form.cleaned_data and not form.cleaned_data.get('DELETE')
+                    for form in formset
+                )
+                
+                if not has_items:
+                    logger.error("No items in transaction, deleting transaction")
+                    transaction.deleted()
+                    formset.non_form_errors().append("Transaction must have at least one item.")
+                    return render(request, self.template_name, {
+                        'form': form,
+                        'formset': formset,
+                        'transaction_type': transaction_type,
+                        'title': 'Purchase' if transaction_type == 'PURCHASE' else 'Sale'
+                    })
+                
                 logger.info(f"Transaction items formset is valid, saving items")
                 formset.save()
                 transaction.calculate_total()
@@ -148,7 +165,18 @@ class TransactionDetailView(DetailView):
     context_object_name = 'transaction'
 
 
-class TransactionDeleteView(DeleteView):
-    model = Transaction
-    template_name = 'transactions/transaction_confirm_delete.html'
-    success_url = reverse_lazy('transaction_list')
+class TransactionDeleteView(View):
+    """Soft delete a transaction"""
+    
+    def post(self, request, pk):
+        transaction = get_object_or_404(Transaction, pk=pk, is_deleted=False)
+        logger.info(f"Soft deleting transaction {transaction.transaction_number}")
+        
+        # Mark as deleted
+        from django.utils import timezone
+        transaction.is_deleted = True
+        transaction.deleted_at = timezone.now()
+        transaction.save(update_fields=['is_deleted', 'deleted_at'])
+        
+        logger.info(f"Transaction {transaction.transaction_number} marked as deleted")
+        return redirect('transaction_list')

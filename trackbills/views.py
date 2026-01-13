@@ -18,16 +18,16 @@ def dashboard(request):
     low_stock_items = [p for p in Item.objects.all() if p.is_low_stock()]
     logger.info(f"Low stock items: {low_stock_items}")
     # Transaction statistics
-    total_purchases = Transaction.objects.filter(transaction_type='PURCHASE').aggregate(
-        total=Sum('total_amount')
-    )['total'] or 0
+    total_purchases = Transaction.objects.filter(
+        transaction_type='PURCHASE', is_deleted=False
+    ).aggregate(total=Sum('total_amount'))['total'] or 0
     
-    total_sales = Transaction.objects.filter(transaction_type='SALE').aggregate(
-        total=Sum('total_amount')
-    )['total'] or 0
+    total_sales = Transaction.objects.filter(
+        transaction_type='SALE', is_deleted=False
+    ).aggregate(total=Sum('total_amount'))['total'] or 0
     
     # Recent transactions
-    recent_transactions = Transaction.objects.all()[:5]
+    recent_transactions = Transaction.objects.filter(is_deleted=False).select_related('party')[:5]
     
     # Parties with outstanding balance
     parties_to_receive = Party.objects.filter(balance__gt=0).order_by('-balance')[:5]

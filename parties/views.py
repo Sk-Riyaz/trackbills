@@ -54,5 +54,5 @@ class PartyDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         party = self.get_object()
-        context['transactions'] = party.transactions.all()[:10]  # Last 10 transactions
+        context['transactions'] = party.transactions.filter(is_deleted=False).order_by('-transaction_date')[:10]  # Last 10 active transactions
         return context

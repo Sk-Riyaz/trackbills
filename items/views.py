@@ -92,8 +92,10 @@ class ItemDetailView(DetailView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Get recent transactions for this item
-        context['transactions'] = self.object.transactionitem_set.select_related(
+        # Get recent active transactions for this item
+        context['transactions'] = self.object.transactionitem_set.filter(
+            transaction__is_deleted=False
+        ).select_related(
             'transaction', 'transaction__party'
         ).order_by('-transaction__transaction_date')[:20]
         return context
@@ -167,8 +169,10 @@ class BatchDetailView(DetailView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Get recent transactions for this batch
-        context['transactions'] = self.object.transactionitem_set.select_related(
+        # Get recent active transactions for this batch
+        context['transactions'] = self.object.transactionitem_set.filter(
+            transaction__is_deleted=False
+        ).select_related(
             'transaction', 'transaction__party'
         ).order_by('-transaction__transaction_date')[:10]
         return context

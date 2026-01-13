@@ -19,30 +19,38 @@
 <!-- Statistics -->
 <div class="row">
     <div class="col-3">
-        <div class="stat-card">
-            <h3>{{ total_parties }}</h3>
-            <p>Total Parties</p>
-            <small>{{ total_customers }} Customers | {{ total_suppliers }} Suppliers</small>
-        </div>
+        <a href="{% url 'party_list' %}">
+            <div class="stat-card">
+                <h3>{{ total_parties }}</h3>
+                <p>Total Parties</p>
+                <small>{{ total_customers }} Customers | {{ total_suppliers }} Suppliers</small>
+            </div>
+        </a>
     </div>
     <div class="col-3">
-        <div class="stat-card success">
-            <h3>{{ total_items }}</h3>
-            <p>Total Items</p>
-            <small>{{ low_stock_count }} Low Stock</small>
-        </div>
+        <a href="{% url 'item_list' %}">
+            <div class="stat-card success">
+                <h3>{{ total_items }}</h3>
+                <p>Total Items</p>
+                <small>{{ low_stock_count }} Low Stock</small>
+            </div>
+        </a>
     </div>
     <div class="col-3">
-        <div class="stat-card warning">
-            <h3>₹{{ total_purchases|floatformat:2 }}</h3>
-            <p>Total Purchases</p>
-        </div>
+        <a href="{% url 'transaction_list' %}?transaction_type=PURCHASE">
+            <div class="stat-card warning">
+                <h3>₹{{ total_purchases|floatformat:2 }}</h3>
+                <p>Total Purchases</p>
+            </div>
+        </a>
     </div>
     <div class="col-3">
-        <div class="stat-card danger">
-            <h3>₹{{ total_sales|floatformat:2 }}</h3>
-            <p>Total Sales</p>
-        </div>
+        <a href="{% url 'transaction_list' %}?transaction_type=SALE">
+            <div class="stat-card danger">
+                <h3>₹{{ total_sales|floatformat:2 }}</h3>
+                <p>Total Sales</p>
+            </div>
+        </a>
     </div>
 </div>
 
