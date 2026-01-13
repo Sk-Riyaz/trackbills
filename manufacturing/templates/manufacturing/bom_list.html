@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Bills of Materials - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Bills of Materials
+        <a href="{% url 'bom_add' %}" class="btn btn-primary btn-sm float-right">Create BOM</a>
+    </div>
+
+    <!-- Search and Filter -->
+    <form method="get" style="padding: 1rem; background: #f8f9fa;">
+        <div class="row">
+            <div class="col-6">
+                <input type="text" name="search" class="form-control" placeholder="Search by product name..."
+                    value="{{ request.GET.search }}">
+            </div>
+            <div class="col-3">
+                <select name="status" class="form-control">
+                    <option value="">All Status</option>
+                    <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if request.GET.status == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                </select>
+            </div>
+            <div class="col-3">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a href="{% url 'bom_list' %}" class="btn btn-secondary">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    {% if boms %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Finished Product</th>
+                <th>Ingredients</th>
+                <th>Overhead Cost</th>
+                <th>Est. Cost/Unit</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bom in boms %}
+            <tr>
+                <td><a href="{% url 'bom_detail' bom.pk %}">{{ bom.finished_product.name }}</a></td>
+                <td>{{ bom.ingredients.count }} items</td>
+                <td>₹{{ bom.overhead_cost|floatformat:2 }}</td>
+                <td>₹{{ bom.calculate_cost|floatformat:2 }}</td>
+                <td>
+                    {% if bom.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-secondary">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'bom_detail' bom.pk %}" class="btn btn-sm btn-info">View</a>
+                    <a href="{% url 'bom_edit' bom.pk %}" class="btn btn-sm btn-primary">Edit</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No BOMs found. <a href="{% url 'bom_add' %}">Create your first BOM</a></p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -13,6 +13,7 @@ urlpatterns = [
     path('parties/', include('parties.urls')),
     path('items/', include('items.urls')),
     path('transactions/', include('transactions.urls')),
+    path('manufacturing/', include('manufacturing.urls')),
 ]
 
 if settings.DEBUG:

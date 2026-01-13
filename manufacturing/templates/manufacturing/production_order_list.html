@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}Production Orders - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Production Orders
+        <a href="{% url 'production_order_add' %}" class="btn btn-primary btn-sm float-right">Create Production Order</a>
+    </div>
+
+    <!-- Search and Filter -->
+    <form method="get" style="padding: 1rem; background: #f8f9fa;">
+        <div class="row">
+            <div class="col-6">
+                <input type="text" name="search" class="form-control" placeholder="Search by order number or product..."
+                    value="{{ request.GET.search }}">
+            </div>
+            <div class="col-3">
+                <select name="status" class="form-control">
+                    <option value="">All Status</option>
+                    <option value="DRAFT" {% if request.GET.status == 'DRAFT' %}selected{% endif %}>Draft</option>
+                    <option value="IN_PROGRESS" {% if request.GET.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                    <option value="COMPLETED" {% if request.GET.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    <option value="CANCELLED" {% if request.GET.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-3">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a href="{% url 'production_order_list' %}" class="btn btn-secondary">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    {% if orders %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Order Number</th>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Production Date</th>
+                <th>Status</th>
+                <th>Total Cost</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td><a href="{% url 'production_order_detail' order.pk %}">{{ order.order_number }}</a></td>
+                <td>{{ order.finished_product.name }}</td>
+                <td>{{ order.quantity_to_produce }} {{ order.finished_product.get_unit_display }}</td>
+                <td>{{ order.production_date|date:"Y-m-d" }}</td>
+                <td>
+                    {% if order.status == 'COMPLETED' %}
+                    <span class="badge badge-success">Completed</span>
+                    {% elif order.status == 'IN_PROGRESS' %}
+                    <span class="badge badge-info">In Progress</span>
+                    {% elif order.status == 'CANCELLED' %}
+                    <span class="badge badge-danger">Cancelled</span>
+                    {% else %}
+                    <span class="badge badge-secondary">Draft</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if order.total_cost %}
+                    ₹{{ order.total_cost|floatformat:2 }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'production_order_detail' order.pk %}" class="btn btn-sm btn-info">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No production orders found. <a href="{% url 'production_order_add' %}">Create your first production order</a></p>
+    {% endif %}
+</div>
+{% endblock %}

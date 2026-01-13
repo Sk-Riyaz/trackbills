@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'parties',
     'items',
     'transactions',
+    'manufacturing',
 ]
 
 MIDDLEWARE = [

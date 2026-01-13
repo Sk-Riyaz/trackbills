@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ bom.finished_product.name }} BOM - TrackBills{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Bill of Materials: {{ bom.finished_product.name }}
+        <a href="{% url 'bom_edit' bom.pk %}" class="btn btn-sm btn-primary float-right">Edit</a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h4>Product Information</h4>
+            <p><strong>Finished Product:</strong> {{ bom.finished_product.name }}</p>
+            <p><strong>Status:</strong>
+                {% if bom.is_active %}
+                <span class="badge badge-success">Active</span>
+                {% else %}
+                <span class="badge badge-secondary">Inactive</span>
+                {% endif %}
+            </p>
+            {% if bom.description %}
+            <p><strong>Description:</strong> {{ bom.description }}</p>
+            {% endif %}
+            <p><strong>Created:</strong> {{ bom.created_at|date:"Y-m-d H:i" }}</p>
+            <p><strong>Last Updated:</strong> {{ bom.updated_at|date:"Y-m-d H:i" }}</p>
+        </div>
+
+        <div class="col-md-6">
+            <h4>Cost Breakdown</h4>
+            <p><strong>Overhead Cost per Unit:</strong> ₹{{ bom.overhead_cost|floatformat:2 }}</p>
+            <p><strong>Cost to Produce 1 unit:</strong> <span class="badge badge-info">₹{{ cost_per_unit|floatformat:2 }}</span></p>
+            <p><strong>Cost to Produce 10 units:</strong> ₹{{ cost_per_10|floatformat:2 }}</p>
+            <p><strong>Cost to Produce 100 units:</strong> ₹{{ cost_per_100|floatformat:2 }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header">Ingredients/Raw Materials</div>
+
+    {% if bom.ingredients.all %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Raw Material</th>
+                <th>Quantity per Unit</th>
+                <th>Avg Cost per Unit</th>
+                <th>Total Cost per Product Unit</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ingredient in bom.ingredients.all %}
+            <tr>
+                <td><a href="{% url 'item_detail' ingredient.raw_material.pk %}">{{ ingredient.raw_material.name }}</a></td>
+                <td>{{ ingredient.quantity }} {{ ingredient.raw_material.get_unit_display }}</td>
+                <td>₹{{ ingredient.raw_material.average_cost|floatformat:2 }}</td>
+                <td>₹{{ ingredient.quantity|floatformat:3 }} × ₹{{ ingredient.raw_material.average_cost|floatformat:2 }} = ₹{% widthratio ingredient.quantity 1 ingredient.raw_material.average_cost %}</td>
+                <td>{{ ingredient.notes|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="padding: 1rem;">No ingredients defined yet.</p>
+    {% endif %}
+</div>
+
+<div class="mt-3">
+    <a href="{% url 'bom_list' %}" class="btn btn-secondary">Back to List</a>
+</div>
+{% endblock %}

@@ -41,6 +41,12 @@ class Item(models.Model):
         default=0,
         help_text="Alert when stock falls below this level"
     )
+    average_cost = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Weighted average cost per unit (for manufacturing)"
+    )
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
