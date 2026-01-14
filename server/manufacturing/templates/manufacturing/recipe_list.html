@@ -31,38 +31,49 @@
             </div>
         </form>
 
-        <!-- Recipes Table -->
+        <!-- Recipes Grouped by Finished Product -->
         {% if recipes %}
-        <div class="table-responsive">
-            <table class="table table-striped table-hover">
-                <thead>
-                    <tr>
-                        <th>Finished Product</th>
-                        <th>Raw Material</th>
-                        <th>Quantity Needed (per unit)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for recipe in recipes %}
-                    <tr>
-                        <td>
-                            <strong>{{ recipe.finished_product.name }}</strong>
-                            {% if recipe.finished_product.code %}
-                            <br><small class="text-muted">{{ recipe.finished_product.code }}</small>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {{ recipe.raw_material.name }}
-                            {% if recipe.raw_material.code %}
-                            <br><small class="text-muted">{{ recipe.raw_material.code }}</small>
-                            {% endif %}
-                        </td>
-                        <td>{{ recipe.quantity_needed }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        {% regroup recipes by finished_product as recipe_groups %}
+        
+        {% for group in recipe_groups %}
+        <div class="card mb-3">
+            <div class="card-header bg-light">
+                <h6 class="mb-0">
+                    <strong>{{ group.grouper.name }}</strong>
+                    {% if group.grouper.code %}
+                    <span class="text-muted">({{ group.grouper.code }})</span>
+                    {% endif %}
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Raw Material</th>
+                            <th>Quantity Needed (per unit)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for recipe in group.list %}
+                        <tr>
+                            <td>
+                                {{ recipe.raw_material.name }}
+                                {% if recipe.raw_material.code %}
+                                <small class="text-muted">({{ recipe.raw_material.code }})</small>
+                                {% endif %}
+                            </td>
+                            <td>{{ recipe.quantity_needed }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted small">
+                {{ group.list|length }} ingredient{{ group.list|length|pluralize }}
+            </div>
         </div>
+        {% endfor %}
+        
         {% else %}
         <div class="alert alert-info">
             <i class="bi bi-info-circle"></i>
@@ -78,7 +89,7 @@
 
     {% if recipes %}
     <div class="card-footer text-muted">
-        Total: {{ recipes|length }} recipe{{ recipes|length|pluralize }}
+        Total: {{ recipes|length }} recipe ingredient{{ recipes|length|pluralize }}
     </div>
     {% endif %}
 </div>

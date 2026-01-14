@@ -9,50 +9,83 @@
     <form method="post">
         {% csrf_token %}
 
-        {% if form.non_field_errors %}
+        {% if product_form.non_field_errors %}
         <div class="alert alert-danger">
-            {{ form.non_field_errors }}
+            {{ product_form.non_field_errors }}
         </div>
         {% endif %}
 
         <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="{{ form.finished_product.id_for_label }}">{{ form.finished_product.label }} *</label>
-                        {{ form.finished_product }}
-                        {% if form.finished_product.errors %}
-                        <div class="alert alert-danger mt-2">{{ form.finished_product.errors }}</div>
-                        {% endif %}
-                        <small class="form-text text-muted">The item that will be manufactured</small>
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="form-group">
-                        <label for="{{ form.raw_material.id_for_label }}">{{ form.raw_material.label }} *</label>
-                        {{ form.raw_material }}
-                        {% if form.raw_material.errors %}
-                        <div class="alert alert-danger mt-2">{{ form.raw_material.errors }}</div>
-                        {% endif %}
-                        <small class="form-text text-muted">The raw material/ingredient needed</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="{{ form.quantity_needed.id_for_label }}">{{ form.quantity_needed.label }} *</label>
-                {{ form.quantity_needed }}
-                {% if form.quantity_needed.errors %}
-                <div class="alert alert-danger mt-2">{{ form.quantity_needed.errors }}</div>
+            <!-- Finished Product Selection -->
+            <div class="form-group mb-4">
+                <label for="{{ product_form.finished_product.id_for_label }}">{{ product_form.finished_product.label }} *</label>
+                {{ product_form.finished_product }}
+                {% if product_form.finished_product.errors %}
+                <div class="alert alert-danger mt-2">{{ product_form.finished_product.errors }}</div>
                 {% endif %}
-                <small class="form-text text-muted">How much of the raw material is needed to make one unit of the finished product</small>
+                <small class="form-text text-muted">{{ product_form.finished_product.help_text }}</small>
             </div>
+
+            <hr>
+
+            <!-- Ingredients Section -->
+            <h5 class="mb-3">Ingredients / Raw Materials</h5>
+            
+            {{ formset.management_form }}
+
+            {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+                {{ formset.non_form_errors }}
+            </div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th style="width: 50%;">Raw Material *</th>
+                            <th style="width: 30%;">Quantity Needed *</th>
+                            <th style="width: 20%;">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for form in formset %}
+                        <tr {% if form.errors %}class="table-danger"{% endif %}>
+                            <td>
+                                {{ form.raw_material }}
+                                {% if form.raw_material.errors %}
+                                <div class="text-danger small mt-1">{{ form.raw_material.errors }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ form.quantity_needed }}
+                                {% if form.quantity_needed.errors %}
+                                <div class="text-danger small mt-1">{{ form.quantity_needed.errors }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {{ form.DELETE }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <small class="form-text text-muted">
+                <i class="bi bi-info-circle"></i> 
+                Specify all raw materials needed to manufacture one unit of the finished product. 
+                Leave rows blank if you don't need all of them.
+            </small>
         </div>
 
         <div class="card-footer">
-            <button type="submit" class="btn btn-primary">Save Recipe</button>
-            <a href="{% url 'recipe_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save"></i> Save Recipe
+            </button>
+            <a href="{% url 'recipe_list' %}" class="btn btn-secondary">
+                <i class="bi bi-x-circle"></i> Cancel
+            </a>
         </div>
     </form>
 </div>

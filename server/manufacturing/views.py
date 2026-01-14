@@ -4,7 +4,7 @@ from django.urls import reverse_lazy
 from django.db.models import Q
 from django.contrib import messages
 from .models import Receipe
-from .forms import ReceipeForm
+from .forms import FinishedProductForm, ReceipeFormSet
 # from .forms import BillOfMaterialsForm, BOMLineItemFormSet, ProductionOrderForm
 
 
@@ -229,31 +229,70 @@ class ReceipeListView(ListView):
 
 
 class ReceipeCreateView(View):
-    """Create a new recipe"""
+    """Create a new recipe with multiple ingredients"""
     template_name = 'manufacturing/recipe_form.html'
     
     def get(self, request):
-        form = ReceipeForm()
+        product_form = FinishedProductForm()
+        formset = ReceipeFormSet()
         return render(request, self.template_name, {
-            'form': form,
+            'product_form': product_form,
+            'formset': formset,
             'title': 'Create Recipe'
         })
     
     def post(self, request):
-        form = ReceipeForm(request.POST)
+        product_form = FinishedProductForm(request.POST)
+        formset = ReceipeFormSet(request.POST)
         
-        if form.is_valid():
-            try:
-                recipe = form.save()
-                messages.success(request, f'Recipe created successfully: {recipe.finished_product.name} requires {recipe.quantity_needed} of {recipe.raw_material.name}')
+        if product_form.is_valid() and formset.is_valid():
+            finished_product = product_form.cleaned_data['finished_product']
+            
+            # Track created recipes
+            created_count = 0
+            errors = []
+            
+            for form in formset:
+                if form.cleaned_data and not form.cleaned_data.get('DELETE', False):
+                    raw_material = form.cleaned_data.get('raw_material')
+                    quantity_needed = form.cleaned_data.get('quantity_needed')
+                    
+                    if raw_material and quantity_needed:
+                        try:
+                            # Check if this recipe already exists
+                            existing = Receipe.objects.filter(
+                                finished_product=finished_product,
+                                raw_material=raw_material
+                            ).first()
+                            
+                            if existing:
+                                errors.append(f'{raw_material.name} is already in the recipe for {finished_product.name}')
+                            else:
+                                Receipe.objects.create(
+                                    finished_product=finished_product,
+                                    raw_material=raw_material,
+                                    quantity_needed=quantity_needed
+                                )
+                                created_count += 1
+                        except Exception as e:
+                            errors.append(f'Error adding {raw_material.name}: {str(e)}')
+            
+            if created_count > 0:
+                messages.success(request, f'Successfully created recipe for {finished_product.name} with {created_count} ingredient(s)')
+            
+            if errors:
+                for error in errors:
+                    messages.warning(request, error)
+            
+            if created_count > 0:
                 return redirect('recipe_list')
-            except Exception as e:
-                messages.error(request, f'Error creating recipe: {str(e)}')
         
         return render(request, self.template_name, {
-            'form': form,
+            'product_form': product_form,
+            'formset': formset,
             'title': 'Create Recipe'
         })
+
 
 
 class ManufactureItemView(View):

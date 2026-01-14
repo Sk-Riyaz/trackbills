@@ -102,29 +102,64 @@ from django.db import models
 #         )
 
 
-class ReceipeForm(forms.ModelForm):
-    class Meta:
-        model = Receipe
-        fields = ['finished_product', 'raw_material', 'quantity_needed']
-        widgets = {
-            'finished_product': forms.Select(attrs={
-                'class': 'form-control',
-                'required': True
-            }),
-            'raw_material': forms.Select(attrs={
-                'class': 'form-control',
-                'required': True
-            }),
-            'quantity_needed': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01',
-                'min': '0.01',
-                'placeholder': 'Quantity needed per unit',
-                'required': True
-            }),
-        }
-        labels = {
-            'finished_product': 'Finished Product',
-            'raw_material': 'Raw Material',
-            'quantity_needed': 'Quantity Needed Per Unit'
-        }
+class FinishedProductForm(forms.Form):
+    """Form for selecting the finished product"""
+    finished_product = forms.ModelChoiceField(
+        queryset=Item.objects.all(),
+        widget=forms.Select(attrs={'class': 'form-control'}),
+        label='Finished Product',
+        help_text='The item that will be manufactured from these ingredients'
+    )
+
+
+class ReceipeIngredientForm(forms.Form):
+    """Form for a single ingredient in a recipe"""
+    raw_material = forms.ModelChoiceField(
+        queryset=Item.objects.all(),
+        widget=forms.Select(attrs={'class': 'form-control'}),
+        label='Raw Material',
+        required=False
+    )
+    quantity_needed = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.01',
+            'min': '0.01',
+            'placeholder': 'Quantity'
+        }),
+        label='Quantity Needed',
+        required=False
+    )
+    
+    def clean(self):
+        """Validate that both fields are filled together or both are empty"""
+        cleaned_data = super().clean()
+        raw_material = cleaned_data.get('raw_material')
+        quantity_needed = cleaned_data.get('quantity_needed')
+        
+        # If this form is marked for deletion, skip validation
+        if cleaned_data.get('DELETE'):
+            return cleaned_data
+        
+        # Check if only one field is filled (partial completion)
+        if raw_material and not quantity_needed:
+            raise forms.ValidationError('Please enter a quantity for the selected raw material.')
+        elif quantity_needed and not raw_material:
+            raise forms.ValidationError('Please select a raw material for the entered quantity.')
+        
+        return cleaned_data
+
+
+# Formset for recipe ingredients
+from django.forms import formset_factory
+
+ReceipeFormSet = formset_factory(
+    ReceipeIngredientForm,
+    extra=2,  # Start with 5 empty rows
+    can_delete=True,
+    min_num=1,
+    validate_min=True,
+)
+

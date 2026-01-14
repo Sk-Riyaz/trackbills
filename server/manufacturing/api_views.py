@@ -1,12 +1,132 @@
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+
+from .models import Receipe
+from .serializers import (
+    ReceipeListSerializer,
+    ReceipeDetailSerializer,
+    ReceipeCreateUpdateSerializer
+)
 # from .models import BillOfMaterials, ProductionOrder, StockLedger
 # from .serializers import (
 #     BOMSerializer, BOMListSerializer,
 #     ProductionOrderSerializer, ProductionOrderListSerializer,
 #     StockLedgerSerializer
 # )
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="List all recipes",
+        description="Retrieve a paginated list of all manufacturing recipes. Supports filtering by finished product or raw material, and searching across item names and codes.",
+        tags=['Manufacturing - Recipes']
+    ),
+    retrieve=extend_schema(
+        summary="Get recipe details",
+        description="Retrieve detailed information about a specific recipe including full item details.",
+        tags=['Manufacturing - Recipes']
+    ),
+    create=extend_schema(
+        summary="Create a new recipe",
+        description="Create a new manufacturing recipe. The combination of finished product and raw material must be unique.",
+        tags=['Manufacturing - Recipes']
+    ),
+    update=extend_schema(
+        summary="Update a recipe",
+        description="Update all fields of an existing recipe.",
+        tags=['Manufacturing - Recipes']
+    ),
+    partial_update=extend_schema(
+        summary="Partially update a recipe",
+        description="Update specific fields of an existing recipe.",
+        tags=['Manufacturing - Recipes']
+    ),
+    destroy=extend_schema(
+        summary="Delete a recipe",
+        description="Delete a recipe. This action cannot be undone.",
+        tags=['Manufacturing - Recipes']
+    ),
+)
+class ReceipeViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing manufacturing recipes.
+    
+    A recipe defines the raw materials needed to produce one unit of a finished product.
+    Each recipe entry specifies one raw material and the quantity needed.
+    """
+    queryset = Receipe.objects.select_related('finished_product', 'raw_material').all()
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['finished_product', 'raw_material']
+    search_fields = ['finished_product__name', 'finished_product__code', 
+                     'raw_material__name', 'raw_material__code']
+    ordering_fields = ['finished_product__name', 'raw_material__name', 'quantity_needed']
+    ordering = ['finished_product__name', 'raw_material__name']
+    
+    def get_serializer_class(self):
+        """Return appropriate serializer based on action"""
+        if self.action == 'list':
+            return ReceipeListSerializer
+        elif self.action in ['create', 'update', 'partial_update']:
+            return ReceipeCreateUpdateSerializer
+        return ReceipeDetailSerializer
+    
+    @extend_schema(
+        summary="Get recipe ingredients by product",
+        description="Retrieve all recipe ingredients (raw materials) needed to manufacture a specific finished product.",
+        parameters=[
+            OpenApiParameter(
+                name='product_id',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description='ID of the finished product to get recipe ingredients for'
+            ),
+        ],
+        responses={
+            200: ReceipeListSerializer(many=True),
+            400: OpenApiTypes.OBJECT,
+        },
+        tags=['Manufacturing - Recipes']
+    )
+    @action(detail=False, methods=['get'])
+    def by_product(self, request):
+        """
+        Get all recipe ingredients for a specific finished product.
+        
+        Query Parameters:
+            product_id (int): The ID of the finished product
+            
+        Returns:
+            List of recipe ingredients needed for the specified product
+        """
+        product_id = request.query_params.get('product_id')
+        
+        if not product_id:
+            return Response(
+                {'detail': 'product_id query parameter is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            product_id = int(product_id)
+        except (ValueError, TypeError):
+            return Response(
+                {'detail': 'product_id must be a valid integer'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        recipes = self.queryset.filter(finished_product_id=product_id)
+        serializer = ReceipeListSerializer(recipes, many=True)
+        
+        return Response({
+            'product_id': product_id,
+            'ingredient_count': recipes.count(),
+            'ingredients': serializer.data
+        })
 
 
 # class BOMViewSet(viewsets.ModelViewSet):
