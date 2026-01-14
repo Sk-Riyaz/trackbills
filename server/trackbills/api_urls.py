@@ -20,5 +20,5 @@ router.register(r'recipes', ReceipeViewSet, basename='recipe')
 # router.register(r'stock-ledger', StockLedgerViewSet, basename='stock-ledger')
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('v1/', include(router.urls)),
 ]

@@ -206,44 +206,42 @@ class BulkPartySerializer(serializers.Serializer):
 
                 if existing_party:
                     # Update existing party
-                    serializer = PartyWriteSerializer(
-                        existing_party,
-                        data=party_data,
-                        partial=True
-                    )
-                    if serializer.is_valid():
-                        party = serializer.save()
+                    # party_data is already validated by the child serializer
+                    serializer = PartyWriteSerializer()
+                    try:
+                        party = serializer.update(existing_party, party_data)
                         updated_count += 1
                         results.append({
                             'status': 'updated',
                             'index': idx,
                             'data': PartySerializer(party).data
                         })
-                    else:
+                    except Exception as e:
                         failed_count += 1
                         results.append({
                             'status': 'error',
                             'index': idx,
-                            'errors': serializer.errors,
+                            'errors': {'detail': str(e)},
                             'data': party_data
                         })
                 else:
                     # Create new party
-                    serializer = PartyWriteSerializer(data=party_data)
-                    if serializer.is_valid():
-                        party = serializer.save()
+                    # party_data is already validated by the child serializer
+                    serializer = PartyWriteSerializer()
+                    try:
+                        party = serializer.create(party_data)
                         created_count += 1
                         results.append({
                             'status': 'created',
                             'index': idx,
                             'data': PartySerializer(party).data
                         })
-                    else:
+                    except Exception as e:
                         failed_count += 1
                         results.append({
                             'status': 'error',
                             'index': idx,
-                            'errors': serializer.errors,
+                            'errors': {'detail': str(e)},
                             'data': party_data
                         })
 
