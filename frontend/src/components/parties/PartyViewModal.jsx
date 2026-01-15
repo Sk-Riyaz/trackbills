@@ -1,4 +1,4 @@
-import Modal from './Modal';
+import Modal from '../commons/Modal.jsx';
 import './PartyViewModal.css';
 
 function PartyViewModal({ isOpen, onClose, party }) {

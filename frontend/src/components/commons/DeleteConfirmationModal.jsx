@@ -1,4 +1,4 @@
-import Modal from './Modal';
+import Modal from './Modal.jsx';
 import './DeleteConfirmationModal.css';
 
 function DeleteConfirmationModal({ isOpen, onClose, onConfirm, itemName, itemType = 'party' }) {

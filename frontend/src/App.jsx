@@ -1,11 +1,11 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
-import PartyList from './components/PartyList';
-import PartyForm from './components/PartyForm';
-import ItemList from './components/ItemList';
-import ItemDetail from './components/ItemDetail';
-import ItemForm from './components/ItemForm';
-import BulkItemForm from './components/BulkItemForm';
+import PartyList from './components/parties/PartyList.jsx';
+import PartyForm from './components/parties/PartyForm.jsx';
+import ItemList from './components/items/ItemList.jsx';
+import ItemDetail from './components/items/ItemDetail.jsx';
+import ItemForm from './components/items/ItemForm.jsx';
+import BulkItemForm from './components/items/BulkItemForm.jsx';
 import MasterData from './components/MasterData';
 import './App.css';
 

@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import itemService from '../services/itemService';
-import unitService from '../services/unitService';
-import categoryService from '../services/categoryService';
+import itemService from '../../services/itemService.js';
+import unitService from '../../services/unitService.js';
+import categoryService from '../../services/categoryService.js';
 import './ItemForm.css';
 
 function ItemForm() {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import itemService from '../services/itemService';
-import DeleteConfirmationModal from './DeleteConfirmationModal';
+import itemService from '../../services/itemService.js';
+import DeleteConfirmationModal from '../commons/DeleteConfirmationModal.jsx';
 import './ItemList.css';
 
 function ItemList() {

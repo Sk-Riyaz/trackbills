@@ -1,4 +1,4 @@
-import Modal from './Modal';
+import Modal from './Modal.jsx';
 import './BulkResultsModal.css';
 
 function BulkResultsModal({ isOpen, onClose, results }) {

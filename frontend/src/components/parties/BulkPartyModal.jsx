@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Modal from './Modal';
+import Modal from '../commons/Modal.jsx';
 import './BulkPartyModal.css';
 
 function BulkPartyModal({ isOpen, onClose, onSuccess }) {

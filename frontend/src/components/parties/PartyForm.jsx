@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import partyService from '../services/partyService';
+import partyService from '../../services/partyService.js';
 import './PartyForm.css';
 
 function PartyForm() {

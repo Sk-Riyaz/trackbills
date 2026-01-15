@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import partyService from '../services/partyService';
-import PartyViewModal from './PartyViewModal';
-import DeleteConfirmationModal from './DeleteConfirmationModal';
-import BulkPartyModal from './BulkPartyModal';
-import BulkResultsModal from './BulkResultsModal';
+import partyService from '../../services/partyService.js';
+import PartyViewModal from './PartyViewModal.jsx';
+import DeleteConfirmationModal from '../commons/DeleteConfirmationModal.jsx';
+import BulkPartyModal from './BulkPartyModal.jsx';
+import BulkResultsModal from '../commons/BulkResultsModal.jsx';
 import './PartyList.css';
 
 function PartyList() {

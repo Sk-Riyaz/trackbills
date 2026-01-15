@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import categoryService from '../services/categoryService';
 import unitService from '../services/unitService';
-import DeleteConfirmationModal from './DeleteConfirmationModal';
+import DeleteConfirmationModal from './commons/DeleteConfirmationModal.jsx';
 import './MasterData.css';
 
 function MasterData() {
