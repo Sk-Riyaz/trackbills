@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+
 class BaseModelSerializer(serializers.ModelSerializer):
     """
     Base serializer that provides common functionality for all model serializers.
@@ -20,13 +21,13 @@ class BaseModelSerializer(serializers.ModelSerializer):
                 field.coerce_to_string = False
                 if field.default == serializers.empty:
                     field.default = 0
-    
+
     def to_internal_value(self, data):
         """Handle empty strings/nulls for all decimal fields centrally"""
         # Create a mutable copy of data if possible
         if hasattr(data, 'copy'):
             data = data.copy()
-        
+
         # Convert empty strings or None to 0 for all decimal fields
         # Note: We need to inspect model fields if the serializer fields aren't fully populated yet in some edge cases,
         # but iterating self.fields usually works for declared fields + model fields.
@@ -35,5 +36,5 @@ class BaseModelSerializer(serializers.ModelSerializer):
                 value = data.get(field_name)
                 if value == '' or value is None:
                     data[field_name] = 0
-                    
+
         return super().to_internal_value(data)

@@ -29,10 +29,10 @@ urlpatterns = [
     path('items/', include('items.urls')),
     path('transactions/', include('transactions.urls')),
     path('manufacturing/', include('manufacturing.urls')),
-    
+
     # REST API
     path('api/v1/', include('trackbills.api_urls')),
-    
+
     # API Documentation
     path('api/docs/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
     path('api/redoc/', schema_view.with_ui('redoc', cache_timeout=0), name='schema-redoc'),
@@ -41,4 +41,3 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_URL)
-
