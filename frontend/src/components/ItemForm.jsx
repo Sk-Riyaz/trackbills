@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import itemService from '../services/itemService';
 import unitService from '../services/unitService';
@@ -25,7 +25,14 @@ function ItemForm() {
         min_stock_qty: '0',
         is_manufacturing: false,
         is_batch_tracking: false,
+        recipe: {
+            ingredients: [],
+            description: '',
+            is_active: true
+        }
     });
+
+    const [allItems, setAllItems] = useState([]);
 
     // Dropdown data
     const [units, setUnits] = useState([]);
@@ -44,6 +51,7 @@ function ItemForm() {
             if (isEdit) {
                 await fetchItem();
             }
+            await fetchAllItems();
         };
         loadData();
     }, [id]);
@@ -64,6 +72,15 @@ function ItemForm() {
         } catch (err) {
             console.error('Error fetching dropdown data:', err);
             return { units: [], categories: [] };
+        }
+    };
+
+    const fetchAllItems = async () => {
+        try {
+            const data = await itemService.getItems();
+            setAllItems(data.results || data);
+        } catch (err) {
+            console.error('Error fetching all items:', err);
         }
     };
 
@@ -112,6 +129,11 @@ function ItemForm() {
                 min_stock_qty: data.min_stock_qty || '0',
                 is_manufacturing: data.is_manufacturing || false,
                 is_batch_tracking: data.is_batch_tracking || false,
+                recipe: data.recipe || {
+                    ingredients: [],
+                    description: '',
+                    is_active: true
+                }
             });
         } catch (err) {
             setSubmitError('Failed to load item data');
@@ -160,6 +182,67 @@ function ItemForm() {
         });
     };
 
+    const handleRecipeIngredientChange = (index, field, value) => {
+        setFormData(prev => {
+            const newIngredients = [...prev.recipe.ingredients];
+            newIngredients[index] = { ...newIngredients[index], [field]: value };
+            return {
+                ...prev,
+                recipe: { ...prev.recipe, ingredients: newIngredients }
+            };
+        });
+    };
+
+    const addRecipeIngredient = () => {
+        setFormData(prev => ({
+            ...prev,
+            recipe: {
+                ...prev.recipe,
+                ingredients: [...prev.recipe.ingredients, { raw_material: '', quantity_needed: '1' }]
+            }
+        }));
+    };
+
+    const removeRecipeIngredient = (index) => {
+        setFormData(prev => ({
+            ...prev,
+            recipe: {
+                ...prev.recipe,
+                ingredients: prev.recipe.ingredients.filter((_, i) => i !== index)
+            }
+        }));
+    };
+
+    // Calculate recipe cost whenever ingredients or allItems change
+    const totalRecipeCost = useMemo(() => {
+        if (!formData.recipe?.ingredients) return 0;
+        return formData.recipe.ingredients.reduce((total, ing) => {
+            const rawMaterialId = parseInt(ing.raw_material?.id || ing.raw_material);
+            const selectedItem = allItems.find(item => item.id === rawMaterialId);
+            const price = parseFloat(selectedItem?.purchase_price || 0);
+            const quantity = parseFloat(ing.quantity_needed || 0);
+            return total + (price * quantity);
+        }, 0);
+    }, [formData.recipe.ingredients, allItems]);
+
+    // Sync purchase price with recipe cost when in manufacturing mode
+    useEffect(() => {
+        if (formData.is_manufacturing) {
+            const formattedCost = totalRecipeCost.toFixed(2);
+            // Only update if different to avoid infinite loops
+            if (formData.purchase_price !== formattedCost) {
+                setFormData(prev => ({
+                    ...prev,
+                    purchase_price: formattedCost
+                }));
+            }
+        }
+    }, [formData.is_manufacturing, totalRecipeCost, formData.purchase_price]);
+
+    const calculateRecipeCost = () => totalRecipeCost;
+
+
+
     const validateForm = () => {
         const newErrors = {};
 
@@ -202,6 +285,13 @@ function ItemForm() {
                 min_stock_qty: parseFloat(formData.min_stock_qty) || 0,
                 is_manufacturing: formData.is_manufacturing,
                 is_batch_tracking: formData.is_batch_tracking,
+                recipe: formData.is_manufacturing ? {
+                    ...formData.recipe,
+                    ingredients: formData.recipe.ingredients.map(ing => ({
+                        raw_material: parseInt(ing.raw_material.id || ing.raw_material),
+                        quantity_needed: parseFloat(ing.quantity_needed)
+                    })).filter(ing => ing.raw_material && ing.quantity_needed > 0)
+                } : null
             };
 
             if (isEdit) {
@@ -342,16 +432,20 @@ function ItemForm() {
 
                     <div className="form-row">
                         <div className="form-group">
-                            <label htmlFor="purchase_price">Purchase Price</label>
+                            <label htmlFor="purchase_price">
+                                Purchase Price {formData.is_manufacturing && '(Derived from Recipe)'}
+                            </label>
                             <input
                                 type="number"
                                 id="purchase_price"
                                 name="purchase_price"
                                 value={formData.purchase_price}
                                 onChange={handleChange}
-                                className="form-input"
+                                className={`form-input ${formData.is_manufacturing ? 'readonly-input' : ''}`}
                                 step="0.01"
                                 min="0"
+                                readOnly={formData.is_manufacturing}
+                                title={formData.is_manufacturing ? "This price is calculated from the recipe ingredients" : ""}
                             />
                         </div>
 
@@ -465,6 +559,128 @@ function ItemForm() {
                         </label>
                     </div>
                 </div>
+
+                {/* Recipe Section (Only if manufacturing is enabled) */}
+                {formData.is_manufacturing && (
+                    <div className="form-section recipe-section">
+                        <div className="section-header-with-action">
+                            <h2 className="section-title">🥣 Manufacturing Recipe</h2>
+                            <button
+                                type="button"
+                                onClick={addRecipeIngredient}
+                                className="btn btn-outline-primary btn-sm"
+                            >
+                                ➕ Add Ingredient
+                            </button>
+                        </div>
+                        <div className="recipe-cost-summary">
+                            <div className="cost-item">
+                                <span className="cost-label">Total Manufacturing Cost:</span>
+                                <span className="cost-value">₹{calculateRecipeCost().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                        </div>
+                        <p className="section-description">Define the raw materials and quantities needed to produce 1 unit of this item.</p>
+
+                        <div className="recipe-ingredients-list">
+                            {formData.recipe.ingredients.length === 0 ? (
+                                <div className="empty-recipe">
+                                    <p>No ingredients added. Click "Add Ingredient" to start defining the recipe.</p>
+                                </div>
+                            ) : (
+                                <div className="ingredients-table-wrapper">
+                                    <table className="ingredients-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Ingredient Item</th>
+                                                <th>Quantity Needed</th>
+                                                <th>Purchase Cost</th>
+                                                <th>Total Cost</th>
+                                                <th className="col-actions"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {formData.recipe.ingredients.map((ing, index) => {
+                                                const rawMaterialId = parseInt(ing.raw_material?.id || ing.raw_material);
+                                                const selectedItem = allItems.find(item => item.id === rawMaterialId);
+                                                const itemUnit = selectedItem?.unit?.name || selectedItem?.unit || '';
+                                                const unitPrice = parseFloat(selectedItem?.purchase_price || 0);
+                                                const quantity = parseFloat(ing.quantity_needed || 0);
+                                                const subtotal = unitPrice * quantity;
+
+                                                return (
+                                                    <tr key={index}>
+                                                        <td>
+                                                            <select
+                                                                className="form-select"
+                                                                value={rawMaterialId || ''}
+                                                                onChange={(e) => handleRecipeIngredientChange(index, 'raw_material', e.target.value)}
+                                                                required
+                                                            >
+                                                                <option value="">Select Item</option>
+                                                                {allItems
+                                                                    .filter(item => item.id !== parseInt(id))
+                                                                    .map(item => (
+                                                                        <option key={item.id} value={item.id}>
+                                                                            {item.name} {item.code ? `(${item.code})` : ''}
+                                                                        </option>
+                                                                    ))}
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <div className="quantity-input-group">
+                                                                <input
+                                                                    type="number"
+                                                                    className="form-input"
+                                                                    value={ing.quantity_needed}
+                                                                    onChange={(e) => handleRecipeIngredientChange(index, 'quantity_needed', e.target.value)}
+                                                                    step="0.001"
+                                                                    min="0.001"
+                                                                    required
+                                                                />
+                                                                <span className="unit-label">{itemUnit}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="col-price">
+                                                            ₹{unitPrice.toFixed(2)}
+                                                        </td>
+                                                        <td className="col-price font-semibold">
+                                                            ₹{subtotal.toFixed(2)}
+                                                        </td>
+                                                        <td className="col-actions">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeRecipeIngredient(index)}
+                                                                className="btn-text btn-danger"
+                                                                title="Remove Ingredient"
+                                                            >
+                                                                ✕
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="form-group mt-3">
+                            <label htmlFor="recipe_description">Recipe Notes / Instructions</label>
+                            <textarea
+                                id="recipe_description"
+                                className="form-textarea"
+                                value={formData.recipe.description || ''}
+                                onChange={(e) => setFormData(prev => ({
+                                    ...prev,
+                                    recipe: { ...prev.recipe, description: e.target.value }
+                                }))}
+                                placeholder="Additional notes for production..."
+                                rows="2"
+                            />
+                        </div>
+                    </div>
+                )}
 
                 {/* Form Actions */}
                 <div className="form-actions">

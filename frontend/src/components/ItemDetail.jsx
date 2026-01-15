@@ -216,6 +216,55 @@ function ItemDetail() {
                         </div>
                     </div>
                 </div>
+
+                {/* Recipe Section (Only for manufacturing items) */}
+                {item.is_manufacturing && item.recipe && (
+                    <div className="detail-section recipe-detail-section">
+                        <h2 className="section-title">🥣 Manufacturing Recipe</h2>
+
+                        {item.recipe.ingredients && item.recipe.ingredients.length > 0 ? (
+                            <div className="recipe-table-wrapper">
+                                <table className="recipe-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ingredient</th>
+                                            <th>Code</th>
+                                            <th>Quantity</th>
+                                            <th>Unit</th>
+                                            <th>Purchase Cost</th>
+                                            <th>Total Cost</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {item.recipe.ingredients.map((ing, idx) => (
+                                            <tr key={idx}>
+                                                <td className="font-semibold">{ing.raw_material_name}</td>
+                                                <td className="text-secondary">{ing.raw_material_code || '—'}</td>
+                                                <td className="font-medium">{parseFloat(ing.quantity_needed).toFixed(3)}</td>
+                                                <td>
+                                                    <span className="unit-badge">
+                                                        {ing.raw_material_unit || 'Units'}
+                                                    </span>
+                                                </td>
+                                                <td className="price">₹{parseFloat(ing.purchase_price || 0).toFixed(2)}</td>
+                                                <td className="price font-semibold">₹{parseFloat(ing.total_cost || 0).toFixed(2)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="empty-message">No ingredients defined for this recipe.</p>
+                        )}
+
+                        {item.recipe.description && (
+                            <div className="recipe-notes">
+                                <label>Recipe Notes</label>
+                                <div className="notes-box">{item.recipe.description}</div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

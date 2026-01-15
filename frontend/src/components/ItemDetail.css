@@ -273,6 +273,117 @@
     }
 }
 
+/* Recipe Detail Styles */
+.recipe-detail-section {
+    background: #fff;
+}
+
+.recipe-table-wrapper {
+    margin: 1rem 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.recipe-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+}
+
+.recipe-table th {
+    background: var(--bg-secondary);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.recipe-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+}
+
+.recipe-table td.price {
+    text-align: right;
+    color: var(--primary-color);
+    font-family: monospace;
+}
+
+.recipe-table th:nth-child(3),
+.recipe-table td:nth-child(3),
+.recipe-table th:nth-child(5),
+.recipe-table td:nth-child(5),
+.recipe-table th:nth-child(6),
+.recipe-table td:nth-child(6) {
+    text-align: right;
+}
+
+.recipe-table th:nth-child(4),
+.recipe-table td:nth-child(4) {
+    text-align: center;
+}
+
+.recipe-table tr:last-child td {
+    border-bottom: none;
+}
+
+.font-semibold {
+    font-weight: 600;
+}
+
+.font-medium {
+    font-weight: 500;
+}
+
+.text-secondary {
+    color: var(--text-secondary);
+}
+
+.unit-badge {
+    display: inline-block;
+    padding: 0.25rem 0.625rem;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.empty-message {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-secondary);
+    font-style: italic;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+}
+
+.recipe-notes {
+    margin-top: 1.5rem;
+}
+
+.recipe-notes label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+}
+
+.notes-box {
+    padding: 1rem;
+    background: #fff9db;
+    border-left: 4px solid #fcc419;
+    border-radius: 4px;
+    color: #495057;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
 /* CSS Variables - Define in your global styles if not already present */
 :root {
     --primary-color: #007bff;

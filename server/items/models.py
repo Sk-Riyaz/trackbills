@@ -97,6 +97,9 @@ class Item(models.Model):
         """Check if item is low on stock"""
         return self.current_stock <= self.min_stock_qty if self.min_stock_qty > 0 else False
 
+    def get_unit_display(self):
+        return self.unit.name if self.unit else None
+
 
 class Batch(models.Model):
     """Model for Item batches - optional batch tracking per Item"""

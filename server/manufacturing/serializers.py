@@ -1,51 +1,85 @@
 from rest_framework import serializers
 from trackbills.serializers import BaseModelSerializer
-from .models import Receipe
+from .models import Recipe, RecipeIngredient
 from items.models import Item
-# from .models import BillOfMaterials, BOMLineItem, ProductionOrder, StockLedger
 
 
-class ReceipeListSerializer(BaseModelSerializer):
+class RecipeIngredientSerializer(BaseModelSerializer):
+    """
+    Serializer for individual recipe ingredients.
+    Used nested within Recipe serializers.
+    """
+    raw_material_name = serializers.CharField(source='raw_material.name', read_only=True)
+    raw_material_code = serializers.CharField(source='raw_material.code', read_only=True)
+    raw_material_unit = serializers.CharField(
+        source='raw_material.get_unit_display', read_only=True)
+    purchase_price = serializers.DecimalField(
+        source='raw_material.purchase_price',
+        max_digits=10,
+        decimal_places=2,
+        read_only=True
+    )
+    total_cost = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RecipeIngredient
+        fields = [
+            'id',
+            'raw_material',
+            'raw_material_name',
+            'raw_material_code',
+            'raw_material_unit',
+            'purchase_price',
+            'quantity_needed',
+            'total_cost'
+        ]
+
+    def get_total_cost(self, obj):
+        price = obj.raw_material.purchase_price or 0
+        return price * obj.quantity_needed
+
+
+class RecipeListSerializer(BaseModelSerializer):
     """
     Lightweight serializer for recipe list views.
-    Includes denormalized fields for efficient display without additional queries.
     """
     finished_product_name = serializers.CharField(source='finished_product.name', read_only=True)
     finished_product_code = serializers.CharField(source='finished_product.code', read_only=True)
-    raw_material_name = serializers.CharField(source='raw_material.name', read_only=True)
-    raw_material_code = serializers.CharField(source='raw_material.code', read_only=True)
+    ingredient_count = serializers.SerializerMethodField()
 
     class Meta:
-        model = Receipe
+        model = Recipe
         fields = [
             'id',
             'finished_product',
             'finished_product_name',
             'finished_product_code',
-            'raw_material',
-            'raw_material_name',
-            'raw_material_code',
-            'quantity_needed'
+            'ingredient_count',
+            'is_active'
         ]
 
+    def get_ingredient_count(self, obj):
+        return obj.ingredients.count()
 
-class ReceipeDetailSerializer(BaseModelSerializer):
+
+class RecipeDetailSerializer(BaseModelSerializer):
     """
-    Detailed serializer for recipe views with full item information.
-    Includes nested item details for both finished product and raw material.
+    Detailed serializer for recipe views with full nested ingredients.
     """
     finished_product_details = serializers.SerializerMethodField()
-    raw_material_details = serializers.SerializerMethodField()
+    ingredients = RecipeIngredientSerializer(many=True, read_only=True)
 
     class Meta:
-        model = Receipe
+        model = Recipe
         fields = [
             'id',
             'finished_product',
             'finished_product_details',
-            'raw_material',
-            'raw_material_details',
-            'quantity_needed'
+            'description',
+            'ingredients',
+            'is_active',
+            'created_at',
+            'updated_at'
         ]
 
     def get_finished_product_details(self, obj):
@@ -57,136 +91,103 @@ class ReceipeDetailSerializer(BaseModelSerializer):
             'unit': obj.finished_product.get_unit_display(),
         }
 
-    def get_raw_material_details(self, obj):
-        """Return detailed information about the raw material"""
-        return {
-            'id': obj.raw_material.id,
-            'name': obj.raw_material.name,
-            'code': obj.raw_material.code,
-            'unit': obj.raw_material.get_unit_display(),
-        }
 
-
-class ReceipeCreateUpdateSerializer(BaseModelSerializer):
+class RecipeWriteSerializer(BaseModelSerializer):
     """
-    Serializer for creating and updating recipes.
-    Includes validation to ensure unique combinations and proper field requirements.
+    Serializer for creating and updating recipes with nested ingredients.
+    Handles atomic creation/update of the recipe and its ingredients.
     """
+    ingredients = RecipeIngredientSerializer(many=True)
+    finished_product = serializers.PrimaryKeyRelatedField(
+        queryset=Item.objects.all(), required=False, allow_null=True)
 
     class Meta:
-        model = Receipe
-        fields = ['id', 'finished_product', 'raw_material', 'quantity_needed']
+        model = Recipe
+        fields = ['id', 'finished_product', 'description', 'ingredients', 'is_active']
 
-    def validate_quantity_needed(self, value):
-        """Ensure quantity is positive"""
-        if value <= 0:
-            raise serializers.ValidationError("Quantity must be greater than zero.")
+    def validate_ingredients(self, value):
+        if not value:
+            raise serializers.ValidationError("A recipe must have at least one ingredient.")
+
+        for ingredient in value:
+            if ingredient['quantity_needed'] <= 0:
+                raise serializers.ValidationError("Ingredient quantity must be greater than 0.")
+
         return value
 
     def validate(self, data):
         """
-        Validate that:
-        1. Finished product and raw material are different items
-        2. The combination doesn't already exist (for create operations)
+        Check that the finished product is not an ingredient of itself
+        and that it is marked as a manufacturing item.
         """
         finished_product = data.get('finished_product')
-        raw_material = data.get('raw_material')
 
-        # Check if trying to use the same item as both product and material
-        if finished_product == raw_material:
-            raise serializers.ValidationError(
-                "Finished product and raw material cannot be the same item."
-            )
+        # During update, if finished_product is not provided, use the instance's product
+        if finished_product is None and self.instance:
+            finished_product = self.instance.finished_product
 
-        # Check for duplicate combinations (only for create, not update)
-        if not self.instance:  # Creating new recipe
-            existing = Receipe.objects.filter(
-                finished_product=finished_product,
-                raw_material=raw_material
-            ).first()
+        if finished_product:
+            # Check if it's already a manufacturing item
+            is_manuf = finished_product.is_manufacturing
+            
+            # If not, check if it's being enabled in the current request (nested validation)
+            if not is_manuf and self.parent:
+                # If nested in ItemWriteSerializer, check the parent's data
+                parent_data = getattr(self.parent, 'initial_data', {})
+                if parent_data.get('is_manufacturing') is True:
+                    is_manuf = True
+            
+            if not is_manuf:
+                raise serializers.ValidationError({
+                    "finished_product": f"The item '{finished_product.name}' is not marked for manufacturing and cannot have a recipe."
+                })
 
-            if existing:
-                raise serializers.ValidationError(
-                    f"A recipe already exists for {finished_product.name} using {raw_material.name}."
-                )
+        ingredients = data.get('ingredients', [])
+
+        for ingredient in ingredients:
+            raw_material = ingredient.get('raw_material')
+            if raw_material == finished_product:
+                raise serializers.ValidationError({
+                    "ingredients": f"The finished product '{finished_product.name}' cannot be used as an ingredient in its own recipe."
+                })
+
+            if raw_material and raw_material.is_manufacturing:
+                raise serializers.ValidationError({
+                    "ingredients": f"The ingredient '{raw_material.name}' "
+                    "is a manufactured item. Ingredients cannot be items "
+                    "that are themselves manufactured"
+                })
 
         return data
 
+    def create(self, validated_data):
+        ingredients_data = validated_data.pop('ingredients')
+        recipe = Recipe.objects.create(**validated_data)
 
-# class BOMLineItemSerializer(serializers.ModelSerializer):
-#     """Serializer for BOM ingredients"""
-#     raw_material_name = serializers.CharField(source='raw_material.name', read_only=True)
-#     raw_material_unit = serializers.CharField(source='raw_material.get_unit_display', read_only=True)
-#     raw_material_avg_cost = serializers.DecimalField(source='raw_material.average_cost', max_digits=10, decimal_places=2, read_only=True)
+        for ingredient_data in ingredients_data:
+            RecipeIngredient.objects.create(recipe=recipe, **ingredient_data)
 
-#     class Meta:
-#         model = BOMLineItem
-#         fields = '__all__'
-#         read_only_fields = ['bom']
+        # Update finished product's purchase price based on recipe cost
+        recipe.update_finished_product_price()
 
+        return recipe
 
-# class BOMListSerializer(serializers.ModelSerializer):
-#     """Lightweight serializer for list views"""
-#     finished_product_name = serializers.CharField(source='finished_product.name', read_only=True)
-#     ingredient_count = serializers.SerializerMethodField()
+    def update(self, instance, validated_data):
+        ingredients_data = validated_data.pop('ingredients', None)
 
-#     class Meta:
-#         model = BillOfMaterials
-#         fields = ['id', 'finished_product', 'finished_product_name', 'overhead_cost', 'is_active', 'ingredient_count']
+        # Update Recipe header fields
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
 
-#     def get_ingredient_count(self, obj):
-#         return obj.ingredients.count()
+        if ingredients_data is not None:
+            # Simple approach for ingredients: replace all
+            # In a production app, you might want to match IDs to update/delete selectively
+            instance.ingredients.all().delete()
+            for ingredient_data in ingredients_data:
+                RecipeIngredient.objects.create(recipe=instance, **ingredient_data)
+            
+            # Update finished product's purchase price based on recipe cost
+            instance.update_finished_product_price()
 
-
-# class BOMSerializer(serializers.ModelSerializer):
-#     """Detailed serializer with nested ingredients"""
-#     ingredients = BOMLineItemSerializer(many=True, read_only=True)
-#     finished_product_name = serializers.CharField(source='finished_product.name', read_only=True)
-#     estimated_cost_per_unit = serializers.SerializerMethodField()
-
-#     class Meta:
-#         model = BillOfMaterials
-#         fields = '__all__'
-#         read_only_fields = ['created_at', 'updated_at']
-
-#     def get_estimated_cost_per_unit(self, obj):
-#         return float(obj.calculate_cost(1))
-
-
-# class ProductionOrderListSerializer(serializers.ModelSerializer):
-#     """Lightweight serializer for list views"""
-#     finished_product_name = serializers.CharField(source='finished_product.name', read_only=True)
-#     status_display = serializers.CharField(source='get_status_display', read_only=True)
-
-#     class Meta:
-#         model = ProductionOrder
-#         fields = ['id', 'order_number', 'finished_product', 'finished_product_name',
-#                   'quantity_to_produce', 'status', 'status_display', 'production_date', 'total_cost']
-
-
-# class ProductionOrderSerializer(serializers.ModelSerializer):
-#     """Detailed production order serializer"""
-#     finished_product_name = serializers.CharField(source='finished_product.name', read_only=True)
-#     status_display = serializers.CharField(source='get_status_display', read_only=True)
-#     cost_per_unit = serializers.SerializerMethodField()
-
-#     class Meta:
-#         model = ProductionOrder
-#         fields = '__all__'
-#         read_only_fields = ['order_number', 'total_cost', 'quantity_produced', 'created_at', 'updated_at']
-
-#     def get_cost_per_unit(self, obj):
-#         if obj.total_cost and obj.quantity_produced:
-#             return float(obj.total_cost / obj.quantity_produced)
-#         return None
-
-
-# class StockLedgerSerializer(serializers.ModelSerializer):
-#     """Stock ledger serializer (read-only)"""
-#     item_name = serializers.CharField(source='item.name', read_only=True)
-#     transaction_type_display = serializers.CharField(source='get_transaction_type_display', read_only=True)
-
-#     class Meta:
-#         model = StockLedger
-#         fields = '__all__'
-#         read_only_fields = ['date']
+        return instance

@@ -191,24 +191,72 @@ from items.models import Item
 #         return f"{self.get_transaction_type_display()}: {self.item.name} ({self.quantity:+.2f})"
 
 
-class Receipe(models.Model):
-    finished_product = models.ForeignKey(
+class Recipe(models.Model):
+    """
+    Recipe header for manufacturing a finished product.
+    A product has one primary recipe defining its composition.
+    """
+    finished_product = models.OneToOneField(
         Item,
         on_delete=models.PROTECT,
-        related_name='recipe_items'
+        related_name='recipe',
+        help_text="The item that will be manufactured"
+    )
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'manufacturing_recipe'
+        verbose_name = 'Recipe'
+        verbose_name_plural = 'Recipes'
+
+    def __str__(self):
+        return f"Recipe for {self.finished_product.name}"
+
+    def calculate_total_cost(self):
+        """Calculate total cost of ingredients for this recipe"""
+        total_cost = 0
+        for ingredient in self.ingredients.all():
+            # Use raw material's purchase price for calculation
+            price = ingredient.raw_material.purchase_price or 0
+            total_cost += price * ingredient.quantity_needed
+        return total_cost
+
+    def update_finished_product_price(self):
+        """Update the purchase price of the finished product based on recipe cost"""
+        total_cost = self.calculate_total_cost()
+        self.finished_product.purchase_price = total_cost
+        self.finished_product.save(update_fields=['purchase_price'])
+        return total_cost
+
+
+class RecipeIngredient(models.Model):
+    """
+    Individual ingredient in a Recipe.
+    Specifies how much of a raw material is needed per unit of finished product.
+    """
+    recipe = models.ForeignKey(
+        Recipe,
+        on_delete=models.CASCADE,
+        related_name='ingredients'
     )
     raw_material = models.ForeignKey(
         Item,
         on_delete=models.PROTECT,
-        related_name='used_in'
+        related_name='used_in_recipes',
+        help_text="The raw material needed"
     )
     quantity_needed = models.DecimalField(
         max_digits=10,
-        decimal_places=2,
+        decimal_places=3,
         help_text="Quantity needed per unit of finished product"
     )
 
     class Meta:
-        db_table = 'manufacturing_receipe'
-        # This ensures one ingredient appears only ONCE per finished product
-        unique_together = ('finished_product', 'raw_material')
+        db_table = 'manufacturing_recipe_ingredient'
+        unique_together = ('recipe', 'raw_material')
+
+    def __str__(self):
+        return f"{self.quantity_needed} × {self.raw_material.name}"

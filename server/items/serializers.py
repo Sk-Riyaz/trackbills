@@ -2,6 +2,8 @@ from rest_framework import serializers
 from trackbills.serializers import BaseModelSerializer
 from .models import Item, Batch, Unit, Category
 from django.db.models.functions import Lower
+from manufacturing.serializers import RecipeDetailSerializer, RecipeWriteSerializer
+from manufacturing.models import Recipe
 
 
 class UnitSerializer(BaseModelSerializer):
@@ -43,7 +45,7 @@ class ItemListSerializer(BaseModelSerializer):
     class Meta:
         model = Item
         fields = ['id', 'name', 'code', 'unit', 'categories',
-                  'current_stock', 'sale_price', 'is_low_stock']
+                  'current_stock', 'purchase_price', 'sale_price', 'is_low_stock']
 
 
 class BatchChildSerializer(BaseModelSerializer):
@@ -60,10 +62,6 @@ class BatchChildSerializer(BaseModelSerializer):
 
 class ItemWriteSerializer(BaseModelSerializer):
     """Serializer for creating/updating items (write operations only)"""
-    # Support nested batch objects for write operations
-    # batches = BatchChildSerializer(many=True, required=False)
-    # unit = UnitSerializer(read_only=False)
-    # categories = CategorySerializer(many=True, read_only=False)
 
     def to_internal_value(self, data):
         """Filter out null values from categories before validation"""
@@ -80,92 +78,75 @@ class ItemWriteSerializer(BaseModelSerializer):
             'purchase_price', 'sale_price', 'sale_discount_percentage', 'sale_discount_amount',
             'is_manufacturing', 'is_batch_tracking',
             'opening_stock', 'current_stock', 'min_stock_qty', 'average_cost',
-            'created_at', 'updated_at',
+            'recipe', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'current_stock',
                             'average_cost', 'created_at', 'updated_at', 'batches']
 
-    # def create(self, validated_data):
-    #     # Extract nested batch data if provided
-    #     batches_data = validated_data.pop('batches', [])
-    #     unit_data = validated_data.pop('unit', [])
-    #     categories_data = validated_data.pop('categories', [])
+    recipe = RecipeWriteSerializer(required=False, allow_null=True)
 
-    #     # Create unit if nested data was provided
-    #     if unit_data:
-    #         unit, created = Unit.objects.get_or_create(**unit_data)
-    #         validated_data['unit'] = unit
+    def validate_is_manufacturing(self, value):
+        """Check if item can be marked as manufacturing product"""
+        if value and self.instance and self.instance.used_in_recipes.exists():
+            raise serializers.ValidationError(
+                "This item is used as an ingredient in one or more recipes. "
+                "Items used as ingredients cannot be marked as manufactured products."
+            )
+        return value
 
-    #     # Create item
-    #     item = Item.objects.create(**validated_data)
+    def create(self, validated_data):
+        recipe_data = validated_data.pop('recipe', None)
 
-    #     print(item)
-    #     # Create categories if nested data was provided
-    #     if categories_data:
-    #         categories = []
-    #         for category_data in categories_data:
-    #             category, created = Category.objects.get_or_create(**category_data)
-    #             categories.append(category)
-    #         item.categories.set(categories)
+        # If it's a manufactured item, purchase_price should come from its recipe
+        if validated_data.get('is_manufacturing') and 'purchase_price' in validated_data:
+            validated_data.pop('purchase_price')
 
-    #     print(categories)
-    #     # Create batches if nested data was provided
-    #     if batches_data:
-    #         batches = []
-    #         for batch_data in batches_data:
-    #             batch_number = batch_data.get('batch_number')
-    #             defaults = batch_data.copy()
-    #             if batch_number:
-    #                 defaults.pop('batch_number', None)
-    #                 batch, created = Batch.objects.get_or_create(
-    #                     batch_number=batch_number,
-    #                     defaults=defaults
-    #                 )
-    #                 batches.append(batch)
-    #         item.batches.set(batches)
+        item = super().create(validated_data)
 
-    #     return item
+        if recipe_data and item.is_manufacturing:
+            recipe_data['finished_product'] = item
+            recipe_serializer = RecipeWriteSerializer(context=self.context)
+            recipe_serializer.create(recipe_data)
+        
+        return item
 
-    # def update(self, instance, validated_data):
-    #     # Extract nested batch data if provided
-    #     batches_data = validated_data.pop('batches', [])
+    def update(self, instance, validated_data):
+        recipe_data = validated_data.pop('recipe', None)
 
-    #     # Update item fields
-    #     for key, value in validated_data.items():
-    #         setattr(instance, key, value)
-    #     instance.save()
+        # Validation: If item is used as an ingredient, it cannot be a manufactured product
+        if validated_data.get('is_manufacturing') and instance.used_in_recipes.exists():
+            raise serializers.ValidationError({
+                "is_manufacturing": "This item is used as an ingredient in one or more recipes. "
+                "Items used as ingredients cannot be marked as manufactured products."
+            })
 
-    #     # Update or create batches if nested data was provided
-    #     if batches_data:
-    #         exclude_ids = []
-    #         for batch_data in batches_data:
-    #             batch_id = batch_data.get('id')
-    #             if batch_id:
-    #                 # Update existing batch
-    #                 batch = Batch.objects.filter(id=batch_id, item=instance).first()
-    #                 if batch:
-    #                     for key, value in batch_data.items():
-    #                         if key != 'id':  # Don't update ID
-    #                             setattr(batch, key, value)
-    #                     batch.save()
-    #                     exclude_ids.append(batch.id)
-    #             else:
-    #                 # Create new batch
-    #                 batch = Batch.objects.create(item=instance, **batch_data)
-    #                 exclude_ids.append(batch.id)
+        # If it's a manufactured item, purchase_price should come from its recipe
+        is_manuf = validated_data.get('is_manufacturing', instance.is_manufacturing)
+        if is_manuf and 'purchase_price' in validated_data:
+            # We remove it from validated_data so super().update() doesn't overwrite it
+            # unless it's the recipe logic doing the update (which it doesn't do here)
+            validated_data.pop('purchase_price')
 
-    #         # Optional: Delete batches not in the list?
-    #         # Party serializer doesn't delete addresses (it only has one address field).
-    #         # For lists, we might want to delete missing ones, or just add/update.
-    #         # Given "apply behaviour of PartyWriteSerializer", which is ambiguous on list deletion,
-    #         # I'll stick to add/update to be safe and avoid data loss unless requested.
+        instance = super().update(instance, validated_data)
 
-    #     return instance
+        if instance.is_manufacturing and recipe_data:
+            recipe_data['finished_product'] = instance
+            try:
+                recipe_instance = Recipe.objects.get(finished_product=instance)
+                recipe_serializer = RecipeWriteSerializer(
+                    recipe_instance, context=self.context)
+                recipe_serializer.update(recipe_instance, recipe_data)
+            except Recipe.DoesNotExist:
+                recipe_serializer = RecipeWriteSerializer(context=self.context)
+                recipe_serializer.create(recipe_data)
+
+        return instance
 
 
 class ItemSerializer(BaseModelSerializer):
     """Detailed serializer for Item with nested batches (read operations)"""
     batches = BatchSerializer(many=True, read_only=True)
+    recipe = RecipeDetailSerializer(read_only=True)
     is_low_stock = serializers.BooleanField(read_only=True)
     batch_count = serializers.SerializerMethodField()
     unit = UnitSerializer(read_only=True)
