@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 # Import viewsets
 from parties.api_views import PartyViewSet
-from items.api_views import ItemViewSet, BatchViewSet
+from items.api_views import ItemViewSet, BatchViewSet, CategoryViewSet, UnitViewSet
 from transactions.api_views import TransactionViewSet
 from manufacturing.api_views import ReceipeViewSet
 # from manufacturing.api_views import BOMViewSet, ProductionOrderViewSet, StockLedgerViewSet
@@ -12,6 +12,8 @@ from manufacturing.api_views import ReceipeViewSet
 router = DefaultRouter()
 router.register(r'parties', PartyViewSet, basename='party')
 router.register(r'items', ItemViewSet, basename='item')
+router.register(r'categories', CategoryViewSet, basename='categories')
+router.register(r'units', UnitViewSet, basename='units')
 router.register(r'batches', BatchViewSet, basename='batch')
 router.register(r'transactions', TransactionViewSet, basename='transaction')
 router.register(r'recipes', ReceipeViewSet, basename='recipe')
@@ -20,5 +22,5 @@ router.register(r'recipes', ReceipeViewSet, basename='recipe')
 # router.register(r'stock-ledger', StockLedgerViewSet, basename='stock-ledger')
 
 urlpatterns = [
-    path('v1/', include(router.urls)),
+    path('', include(router.urls)),
 ]

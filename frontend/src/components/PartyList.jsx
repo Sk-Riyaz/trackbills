@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import partyService from '../services/partyService';
+import PartyViewModal from './PartyViewModal';
+import DeleteConfirmationModal from './DeleteConfirmationModal';
+import BulkPartyModal from './BulkPartyModal';
+import BulkResultsModal from './BulkResultsModal';
 import './PartyList.css';
 
 function PartyList() {
@@ -8,6 +12,14 @@ function PartyList() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
+
+    // Modal states
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [bulkModalOpen, setBulkModalOpen] = useState(false);
+    const [resultsModalOpen, setResultsModalOpen] = useState(false);
+    const [selectedParty, setSelectedParty] = useState(null);
+    const [bulkResults, setBulkResults] = useState(null);
 
     useEffect(() => {
         fetchParties();
@@ -32,14 +44,39 @@ function PartyList() {
         fetchParties(searchTerm);
     };
 
-    const handleDelete = async (id, name) => {
-        if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
-            try {
-                await partyService.deleteParty(id);
-                fetchParties(searchTerm);
-            } catch (err) {
-                alert('Failed to delete party: ' + (err.response?.data?.detail || err.message));
-            }
+    const handleView = (party) => {
+        setSelectedParty(party);
+        setViewModalOpen(true);
+    };
+
+    const handleDeleteClick = (party) => {
+        setSelectedParty(party);
+        setDeleteModalOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        try {
+            await partyService.deleteParty(selectedParty.id);
+            setDeleteModalOpen(false);
+            setSelectedParty(null);
+            fetchParties(searchTerm);
+        } catch (err) {
+            alert('Failed to delete party: ' + (err.response?.data?.detail || err.message));
+        }
+    };
+
+    const handleBulkCreate = async (partiesData) => {
+        try {
+            const result = await partyService.bulkCreateParties(partiesData);
+
+            // Store results and show results modal
+            setBulkResults(result);
+            setResultsModalOpen(true);
+
+            // Refresh the list
+            fetchParties(searchTerm);
+        } catch (err) {
+            throw err; // Let the modal handle the error
         }
     };
 
@@ -54,11 +91,30 @@ function PartyList() {
 
     return (
         <div className="party-list-container">
-            <div className="party-header">
-                <h1>Parties Management</h1>
-                <Link to="/parties/new" className="btn btn-primary">
-                    + Add New Party
-                </Link>
+            {/* Section Header with CRUD Buttons */}
+            <div className="section-header">
+                <div className="section-title">
+                    <h1>👥 Parties</h1>
+                    <p className="section-subtitle">Manage your customers and suppliers</p>
+                </div>
+                <div className="section-actions">
+                    <Link to="/parties/new" className="btn btn-create">
+                        <span className="btn-icon">➕</span>
+                        Add Party
+                    </Link>
+                    <button onClick={() => setBulkModalOpen(true)} className="btn btn-bulk">
+                        <span className="btn-icon">📝</span>
+                        Bulk Add
+                    </button>
+                    <button className="btn btn-secondary">
+                        <span className="btn-icon">📥</span>
+                        Import
+                    </button>
+                    <button className="btn btn-secondary">
+                        <span className="btn-icon">📤</span>
+                        Export
+                    </button>
+                </div>
             </div>
 
             <div className="search-bar">
@@ -127,14 +183,17 @@ function PartyList() {
                                         </span>
                                     </td>
                                     <td className="actions">
-                                        <Link to={`/parties/${party.id}`} className="btn btn-sm btn-info">
+                                        <button
+                                            onClick={() => handleView(party)}
+                                            className="btn btn-sm btn-info"
+                                        >
                                             View
-                                        </Link>
+                                        </button>
                                         <Link to={`/parties/${party.id}/edit`} className="btn btn-sm btn-warning">
                                             Edit
                                         </Link>
                                         <button
-                                            onClick={() => handleDelete(party.id, party.name)}
+                                            onClick={() => handleDeleteClick(party)}
                                             className="btn btn-sm btn-danger"
                                         >
                                             Delete
@@ -150,8 +209,36 @@ function PartyList() {
             <div className="party-footer">
                 <p>Total Parties: {parties.length}</p>
             </div>
+
+            {/* Modals */}
+            <PartyViewModal
+                isOpen={viewModalOpen}
+                onClose={() => setViewModalOpen(false)}
+                party={selectedParty}
+            />
+
+            <DeleteConfirmationModal
+                isOpen={deleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={handleDeleteConfirm}
+                itemName={selectedParty?.name}
+                itemType="party"
+            />
+
+            <BulkPartyModal
+                isOpen={bulkModalOpen}
+                onClose={() => setBulkModalOpen(false)}
+                onSuccess={handleBulkCreate}
+            />
+
+            <BulkResultsModal
+                isOpen={resultsModalOpen}
+                onClose={() => setResultsModalOpen(false)}
+                results={bulkResults}
+            />
         </div>
     );
 }
 
 export default PartyList;
+

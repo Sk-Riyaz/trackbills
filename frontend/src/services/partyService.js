@@ -37,6 +37,12 @@ const partyService = {
         const response = await api.get('/parties/with_balance/');
         return response.data;
     },
+
+    // Bulk create parties
+    bulkCreateParties: async (partiesData) => {
+        const response = await api.post('/parties/bulk/', { parties: partiesData });
+        return response.data;
+    },
 };
 
 export default partyService;

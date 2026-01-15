@@ -1,178 +1,146 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: #f5f7fa;
-  color: #333;
-}
-
-.app {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.navbar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.nav-container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 1rem 2rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.nav-brand {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: white;
-  text-decoration: none;
-  transition: transform 0.3s;
-}
-
-.nav-brand:hover {
-  transform: scale(1.05);
-}
-
-.nav-links {
-  display: flex;
-  gap: 2rem;
-}
-
-.nav-link {
-  color: white;
-  text-decoration: none;
-  font-weight: 500;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  transition: all 0.3s;
-  position: relative;
-}
-
-.nav-link:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.nav-link::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 2px;
-  background: white;
-  transition: width 0.3s;
-}
-
-.nav-link:hover::after {
-  width: 80%;
-}
-
-.main-content {
-  flex: 1;
-  padding: 2rem;
-}
-
-.home {
+/* ========== HOME PAGE ========== */
+.home-page {
   max-width: 1200px;
   margin: 0 auto;
-  text-align: center;
 }
 
-.home h1 {
-  font-size: 3rem;
+.home-hero {
+  text-align: center;
+  padding: 60px 20px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  border-radius: 20px;
+  margin-bottom: 48px;
+}
+
+.home-hero h1 {
+  font-size: 48px;
+  font-weight: 800;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin-bottom: 1rem;
+  margin: 0 0 16px 0;
 }
 
-.home p {
-  font-size: 1.25rem;
-  color: #6c757d;
-  margin-bottom: 3rem;
+.home-hero p {
+  font-size: 20px;
+  color: #718096;
+  margin: 0;
+  font-weight: 500;
 }
 
-.home-cards {
+.home-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2rem;
-  max-width: 900px;
-  margin: 0 auto;
+  gap: 24px;
+  margin-bottom: 40px;
 }
 
-.home-card {
+.stat-card {
   background: white;
-  padding: 2.5rem;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  text-decoration: none;
-  color: inherit;
-  transition: all 0.3s;
+  padding: 32px;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
 
-.home-card:not(.disabled):hover {
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.stat-card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 12px 32px rgba(102, 126, 234, 0.2);
 }
 
-.home-card.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.stat-icon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 16px;
+  animation: float 3s ease-in-out infinite;
 }
 
-.home-card h3 {
-  font-size: 1.75rem;
-  margin-bottom: 1rem;
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
 }
 
-.home-card p {
-  color: #6c757d;
-  font-size: 1rem;
+.stat-card h3 {
+  font-size: 24px;
+  color: #2d3748;
+  margin: 0 0 8px 0;
+  font-weight: 700;
+}
+
+.stat-card p {
+  font-size: 15px;
+  color: #718096;
   margin: 0;
 }
 
+/* ========== COMING SOON ========== */
+.coming-soon {
+  text-align: center;
+  padding: 100px 40px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  max-width: 600px;
+  margin: 60px auto;
+}
+
+.coming-soon h2 {
+  font-size: 36px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 16px 0;
+}
+
+.coming-soon p {
+  font-size: 18px;
+  color: #718096;
+  margin: 0;
+}
+
+/* ========== RESPONSIVE ========== */
 @media (max-width: 768px) {
-  .nav-container {
-    flex-direction: column;
-    gap: 1rem;
+  .home-hero h1 {
+    font-size: 32px;
   }
 
-  .nav-links {
-    gap: 1rem;
+  .home-hero p {
+    font-size: 16px;
   }
 
-  .home h1 {
-    font-size: 2rem;
-  }
-
-  .home p {
-    font-size: 1rem;
-  }
-
-  .home-cards {
+  .home-stats {
     grid-template-columns: 1fr;
   }
 
-  .main-content {
-    padding: 1rem;
+  .coming-soon {
+    padding: 60px 20px;
+    margin: 40px 20px;
+  }
+
+  .coming-soon h2 {
+    font-size: 28px;
   }
 }

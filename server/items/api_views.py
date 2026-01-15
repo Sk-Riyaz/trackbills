@@ -4,11 +4,27 @@ from rest_framework.response import Response
 from django.db.models import F
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-from .models import Item, Batch
+from .models import Item, Batch, Category, Unit
 from .serializers import (
     ItemSerializer, ItemListSerializer, ItemWriteSerializer,
-    BatchSerializer, BulkItemSerializer
+    BatchSerializer, BulkItemSerializer, CategorySerializer, UnitSerializer
 )
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing inventory categories.
+    """
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+
+class UnitViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing inventory units.
+    """
+    queryset = Unit.objects.all()
+    serializer_class = UnitSerializer
 
 
 class ItemViewSet(viewsets.ModelViewSet):
