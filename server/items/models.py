@@ -27,7 +27,7 @@ class Item(models.Model):
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=50, blank=True, null=True, help_text="SKU/Item Code")
     description = models.TextField(blank=True, null=True)
-    unit = models.ForeignKey(Unit, on_delete=models.PROTECT)
+    unit = models.ForeignKey(Unit, blank=True, null=True, on_delete=models.PROTECT)
     categories = models.ManyToManyField(Category, blank=True, related_name='items')
 
     # Pricing

@@ -18,7 +18,7 @@ install:
     cd server && {{python_path}} -m pip install -r requirements.txt
 
 # Run the Django development server
-backend: install
+backend:
     cd server && {{python_path}} manage.py runserver
 
 # Apply database migrations

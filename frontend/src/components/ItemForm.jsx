@@ -37,10 +37,15 @@ function ItemForm() {
     const [submitError, setSubmitError] = useState('');
 
     useEffect(() => {
-        fetchDropdownData();
-        if (isEdit) {
-            fetchItem();
-        }
+        const loadData = async () => {
+            // Always load dropdown data first
+            await fetchDropdownData();
+            // Then load item data if editing
+            if (isEdit) {
+                await fetchItem();
+            }
+        };
+        loadData();
     }, [id]);
 
     const fetchDropdownData = async () => {
@@ -49,10 +54,16 @@ function ItemForm() {
                 unitService.getUnits(),
                 categoryService.getCategories()
             ]);
-            setUnits(unitsData.results || unitsData);
-            setCategories(categoriesData.results || categoriesData);
+            const fetchedUnits = unitsData.results || unitsData;
+            const fetchedCategories = categoriesData.results || categoriesData;
+
+            setUnits(fetchedUnits);
+            setCategories(fetchedCategories);
+
+            return { units: fetchedUnits, categories: fetchedCategories };
         } catch (err) {
             console.error('Error fetching dropdown data:', err);
+            return { units: [], categories: [] };
         }
     };
 
@@ -60,12 +71,39 @@ function ItemForm() {
         try {
             setLoading(true);
             const data = await itemService.getItem(id);
+
+            // Transform unit ID to unit object
+            let unitObject = null;
+            if (data.unit) {
+                // If unit is already an object, use it; otherwise look it up
+                if (typeof data.unit === 'object') {
+                    unitObject = data.unit;
+                } else {
+                    unitObject = units.find(u => u.id === data.unit) || null;
+                }
+            }
+
+            // Transform category IDs to category objects
+            let categoryObjects = [];
+            if (data.categories && Array.isArray(data.categories)) {
+                categoryObjects = data.categories
+                    .map(cat => {
+                        // If already an object, use it; otherwise look it up
+                        if (typeof cat === 'object') {
+                            return cat;
+                        } else {
+                            return categories.find(c => c.id === cat);
+                        }
+                    })
+                    .filter(cat => cat !== undefined); // Remove any that weren't found
+            }
+
             setFormData({
                 name: data.name || '',
                 code: data.code || '',
                 description: data.description || '',
-                unit: data.unit || null,
-                categories: data.categories || [],
+                unit: unitObject,
+                categories: categoryObjects,
                 purchase_price: data.purchase_price || '0',
                 sale_price: data.sale_price || '0',
                 sale_discount_percentage: data.sale_discount_percentage || '0',
@@ -102,18 +140,22 @@ function ItemForm() {
 
     const handleCategoryToggle = (categoryId) => {
         setFormData(prev => {
-            const isSelected = prev.categories.some(c => c.id === categoryId);
+            const isSelected = prev.categories.some(c => c && c.id === categoryId);
             if (isSelected) {
                 return {
                     ...prev,
-                    categories: prev.categories.filter(c => c.id !== categoryId)
+                    categories: prev.categories.filter(c => c && c.id !== categoryId)
                 };
             } else {
                 const category = categories.find(c => c.id === categoryId);
-                return {
-                    ...prev,
-                    categories: [...prev.categories, category]
-                };
+                // Only add if category was found
+                if (category) {
+                    return {
+                        ...prev,
+                        categories: [...prev.categories, category]
+                    };
+                }
+                return prev; // Return unchanged if category not found
             }
         });
     };
@@ -148,8 +190,10 @@ function ItemForm() {
                 name: formData.name,
                 code: formData.code || null,
                 description: formData.description || null,
-                unit: formData.unit,
-                categories: formData.categories,
+                unit: formData.unit?.id || null, // Send unit ID, not object
+                categories: formData.categories
+                    .filter(c => c && c.id) // Filter out null/undefined values
+                    .map(c => c.id), // Send array of category IDs
                 purchase_price: parseFloat(formData.purchase_price) || 0,
                 sale_price: parseFloat(formData.sale_price) || 0,
                 sale_discount_percentage: parseFloat(formData.sale_discount_percentage) || 0,

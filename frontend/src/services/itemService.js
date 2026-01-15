@@ -38,9 +38,9 @@ const itemService = {
         return response.data;
     },
 
-    // Bulk create items
-    bulkCreateItems: async (itemsData) => {
-        const response = await api.post('/items/bulk/', { items: itemsData });
+    // Bulk create/update items
+    bulkCreateItems: async (payload) => {
+        const response = await api.post('/items/bulk/', payload);
         return response.data;
     },
 };

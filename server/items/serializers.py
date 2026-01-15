@@ -37,10 +37,13 @@ class BatchSerializer(BaseModelSerializer):
 class ItemListSerializer(BaseModelSerializer):
     """Lightweight serializer for list views"""
     is_low_stock = serializers.BooleanField(read_only=True)
+    unit = UnitSerializer(read_only=True)
+    categories = CategorySerializer(many=True, read_only=True)
 
     class Meta:
         model = Item
-        fields = ['id', 'name', 'code', 'unit', 'current_stock', 'sale_price', 'is_low_stock']
+        fields = ['id', 'name', 'code', 'unit', 'categories',
+                  'current_stock', 'sale_price', 'is_low_stock']
 
 
 class BatchChildSerializer(BaseModelSerializer):
@@ -58,9 +61,17 @@ class BatchChildSerializer(BaseModelSerializer):
 class ItemWriteSerializer(BaseModelSerializer):
     """Serializer for creating/updating items (write operations only)"""
     # Support nested batch objects for write operations
-    batches = BatchChildSerializer(many=True, required=False)
-    unit = UnitSerializer(read_only=False)
-    categories = CategorySerializer(many=True, read_only=False)
+    # batches = BatchChildSerializer(many=True, required=False)
+    # unit = UnitSerializer(read_only=False)
+    # categories = CategorySerializer(many=True, read_only=False)
+
+    def to_internal_value(self, data):
+        """Filter out null values from categories before validation"""
+        if 'categories' in data and isinstance(data['categories'], list):
+            # Create a mutable copy of data and filter out null values
+            data = data.copy()
+            data['categories'] = [cat for cat in data['categories'] if cat is not None]
+        return super().to_internal_value(data)
 
     class Meta:
         model = Item
@@ -74,82 +85,82 @@ class ItemWriteSerializer(BaseModelSerializer):
         read_only_fields = ['id', 'current_stock',
                             'average_cost', 'created_at', 'updated_at', 'batches']
 
-    def create(self, validated_data):
-        # Extract nested batch data if provided
-        batches_data = validated_data.pop('batches', [])
-        unit_data = validated_data.pop('unit', [])
-        categories_data = validated_data.pop('categories', [])
+    # def create(self, validated_data):
+    #     # Extract nested batch data if provided
+    #     batches_data = validated_data.pop('batches', [])
+    #     unit_data = validated_data.pop('unit', [])
+    #     categories_data = validated_data.pop('categories', [])
 
-        # Create unit if nested data was provided
-        if unit_data:
-            unit, created = Unit.objects.get_or_create(**unit_data)
-            validated_data['unit'] = unit
+    #     # Create unit if nested data was provided
+    #     if unit_data:
+    #         unit, created = Unit.objects.get_or_create(**unit_data)
+    #         validated_data['unit'] = unit
 
-        # Create item
-        item = Item.objects.create(**validated_data)
+    #     # Create item
+    #     item = Item.objects.create(**validated_data)
 
-        print(item)
-        # Create categories if nested data was provided
-        if categories_data:
-            categories = []
-            for category_data in categories_data:
-                category, created = Category.objects.get_or_create(**category_data)
-                categories.append(category)
-            item.categories.set(categories)
+    #     print(item)
+    #     # Create categories if nested data was provided
+    #     if categories_data:
+    #         categories = []
+    #         for category_data in categories_data:
+    #             category, created = Category.objects.get_or_create(**category_data)
+    #             categories.append(category)
+    #         item.categories.set(categories)
 
-        print(categories)
-        # Create batches if nested data was provided
-        if batches_data:
-            batches = []
-            for batch_data in batches_data:
-                batch_number = batch_data.get('batch_number')
-                defaults = batch_data.copy()
-                if batch_number:
-                    defaults.pop('batch_number', None)
-                    batch, created = Batch.objects.get_or_create(
-                        batch_number=batch_number,
-                        defaults=defaults
-                    )
-                    batches.append(batch)
-            item.batches.set(batches)
+    #     print(categories)
+    #     # Create batches if nested data was provided
+    #     if batches_data:
+    #         batches = []
+    #         for batch_data in batches_data:
+    #             batch_number = batch_data.get('batch_number')
+    #             defaults = batch_data.copy()
+    #             if batch_number:
+    #                 defaults.pop('batch_number', None)
+    #                 batch, created = Batch.objects.get_or_create(
+    #                     batch_number=batch_number,
+    #                     defaults=defaults
+    #                 )
+    #                 batches.append(batch)
+    #         item.batches.set(batches)
 
-        return item
+    #     return item
 
-    def update(self, instance, validated_data):
-        # Extract nested batch data if provided
-        batches_data = validated_data.pop('batches', [])
+    # def update(self, instance, validated_data):
+    #     # Extract nested batch data if provided
+    #     batches_data = validated_data.pop('batches', [])
 
-        # Update item fields
-        for key, value in validated_data.items():
-            setattr(instance, key, value)
-        instance.save()
+    #     # Update item fields
+    #     for key, value in validated_data.items():
+    #         setattr(instance, key, value)
+    #     instance.save()
 
-        # Update or create batches if nested data was provided
-        if batches_data:
-            exclude_ids = []
-            for batch_data in batches_data:
-                batch_id = batch_data.get('id')
-                if batch_id:
-                    # Update existing batch
-                    batch = Batch.objects.filter(id=batch_id, item=instance).first()
-                    if batch:
-                        for key, value in batch_data.items():
-                            if key != 'id':  # Don't update ID
-                                setattr(batch, key, value)
-                        batch.save()
-                        exclude_ids.append(batch.id)
-                else:
-                    # Create new batch
-                    batch = Batch.objects.create(item=instance, **batch_data)
-                    exclude_ids.append(batch.id)
+    #     # Update or create batches if nested data was provided
+    #     if batches_data:
+    #         exclude_ids = []
+    #         for batch_data in batches_data:
+    #             batch_id = batch_data.get('id')
+    #             if batch_id:
+    #                 # Update existing batch
+    #                 batch = Batch.objects.filter(id=batch_id, item=instance).first()
+    #                 if batch:
+    #                     for key, value in batch_data.items():
+    #                         if key != 'id':  # Don't update ID
+    #                             setattr(batch, key, value)
+    #                     batch.save()
+    #                     exclude_ids.append(batch.id)
+    #             else:
+    #                 # Create new batch
+    #                 batch = Batch.objects.create(item=instance, **batch_data)
+    #                 exclude_ids.append(batch.id)
 
-            # Optional: Delete batches not in the list?
-            # Party serializer doesn't delete addresses (it only has one address field).
-            # For lists, we might want to delete missing ones, or just add/update.
-            # Given "apply behaviour of PartyWriteSerializer", which is ambiguous on list deletion,
-            # I'll stick to add/update to be safe and avoid data loss unless requested.
+    #         # Optional: Delete batches not in the list?
+    #         # Party serializer doesn't delete addresses (it only has one address field).
+    #         # For lists, we might want to delete missing ones, or just add/update.
+    #         # Given "apply behaviour of PartyWriteSerializer", which is ambiguous on list deletion,
+    #         # I'll stick to add/update to be safe and avoid data loss unless requested.
 
-        return instance
+    #     return instance
 
 
 class ItemSerializer(BaseModelSerializer):
@@ -157,6 +168,8 @@ class ItemSerializer(BaseModelSerializer):
     batches = BatchSerializer(many=True, read_only=True)
     is_low_stock = serializers.BooleanField(read_only=True)
     batch_count = serializers.SerializerMethodField()
+    unit = UnitSerializer(read_only=True)
+    categories = CategorySerializer(many=True, read_only=True)
 
     class Meta:
         model = Item

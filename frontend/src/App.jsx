@@ -3,7 +3,9 @@ import Layout from './components/Layout';
 import PartyList from './components/PartyList';
 import PartyForm from './components/PartyForm';
 import ItemList from './components/ItemList';
+import ItemDetail from './components/ItemDetail';
 import ItemForm from './components/ItemForm';
+import BulkItemForm from './components/BulkItemForm';
 import MasterData from './components/MasterData';
 import './App.css';
 
@@ -52,6 +54,8 @@ function App() {
 
           <Route path="/items" element={<ItemList />} />
           <Route path="/items/new" element={<ItemForm />} />
+          <Route path="/items/bulk" element={<BulkItemForm />} />
+          <Route path="/items/:id" element={<ItemDetail />} />
           <Route path="/items/:id/edit" element={<ItemForm />} />
 
           <Route path="/transactions" element={

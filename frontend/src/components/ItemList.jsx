@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import itemService from '../services/itemService';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import './ItemList.css';
 
 function ItemList() {
+    const navigate = useNavigate();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -13,6 +14,7 @@ function ItemList() {
     // Modal states
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
+    const [expandedRows, setExpandedRows] = useState(new Set());
 
     useEffect(() => {
         fetchItems();
@@ -53,6 +55,18 @@ function ItemList() {
         }
     };
 
+    const toggleRowExpansion = (itemId) => {
+        setExpandedRows(prev => {
+            const next = new Set(prev);
+            if (next.has(itemId)) {
+                next.delete(itemId);
+            } else {
+                next.add(itemId);
+            }
+            return next;
+        });
+    };
+
     const getStockStatus = (item) => {
         const stock = parseFloat(item.current_stock || 0);
         const minStock = parseFloat(item.min_stock_qty || 0);
@@ -84,10 +98,10 @@ function ItemList() {
                         <span className="btn-icon">➕</span>
                         Add Item
                     </Link>
-                    <button className="btn btn-secondary">
+                    <Link to="/items/bulk" className="btn btn-secondary">
                         <span className="btn-icon">📥</span>
-                        Import
-                    </button>
+                        Bulk Import
+                    </Link>
                     <button className="btn btn-secondary">
                         <span className="btn-icon">📤</span>
                         Export
@@ -137,29 +151,56 @@ function ItemList() {
                     <table className="item-table">
                         <thead>
                             <tr>
-                                <th>Code</th>
                                 <th>Name</th>
+                                <th>Code</th>
                                 <th>Unit</th>
+                                <th className="category-col">Category</th>
                                 <th>Stock</th>
                                 <th>Purchase Price</th>
                                 <th>Sale Price</th>
                                 <th>Status</th>
-                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {items.map((item) => {
                                 const stockStatus = getStockStatus(item);
                                 return (
-                                    <tr key={item.id}>
-                                        <td>
-                                            <strong>{item.code || '-'}</strong>
-                                        </td>
+                                    <tr key={item.id} className="clickable-row" onClick={() => navigate(`/items/${item.id}`)}>
                                         <td>
                                             <strong>{item.name}</strong>
                                             {item.description && <div className="text-muted">{item.description}</div>}
                                         </td>
+                                        <td>
+                                            <strong>{item.code || '-'}</strong>
+                                        </td>
                                         <td>{item.unit?.name || '-'}</td>
+                                        <td className="category-col" onClick={(e) => {
+                                            if (item.categories?.length > 2) {
+                                                e.stopPropagation();
+                                                toggleRowExpansion(item.id);
+                                            }
+                                        }}>
+                                            <div className="category-cell">
+                                                {item.categories && item.categories.length > 0 ? (
+                                                    <div className="category-tags-wrapper">
+                                                        {item.categories
+                                                            .slice(0, expandedRows.has(item.id) ? item.categories.length : 2)
+                                                            .map((category, idx) => (
+                                                                <span key={idx} className="category-tag-pill">
+                                                                    {typeof category === 'object' ? category.name : category}
+                                                                </span>
+                                                            ))}
+                                                        {item.categories.length > 2 && (
+                                                            <span className="category-more-badge">
+                                                                {expandedRows.has(item.id) ? 'show less' : `+${item.categories.length - 2} categories`}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    '-'
+                                                )}
+                                            </div>
+                                        </td>
                                         <td>
                                             <span className={`stock-badge ${stockStatus.className}`}>
                                                 {parseFloat(item.current_stock || 0).toFixed(2)}
@@ -171,17 +212,6 @@ function ItemList() {
                                             <span className={`badge ${stockStatus.className}`}>
                                                 {stockStatus.label}
                                             </span>
-                                        </td>
-                                        <td className="actions">
-                                            <Link to={`/items/${item.id}/edit`} className="btn btn-sm btn-warning">
-                                                Edit
-                                            </Link>
-                                            <button
-                                                onClick={() => handleDeleteClick(item)}
-                                                className="btn btn-sm btn-danger"
-                                            >
-                                                Delete
-                                            </button>
                                         </td>
                                     </tr>
                                 );
