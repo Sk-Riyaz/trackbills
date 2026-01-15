@@ -8,7 +8,7 @@ class PartyAdmin(admin.ModelAdmin):
     list_filter = ['created_at']
     search_fields = ['name', 'contact_no', 'email']
     readonly_fields = ['balance', 'created_at', 'updated_at']
-    
+
     fieldsets = (
         ('Basic Information', {
             'fields': ('name', 'party_type', 'contact_no', 'email', 'address')

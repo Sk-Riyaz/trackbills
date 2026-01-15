@@ -1,10 +1,12 @@
 from django import forms
-from django.forms import inlineformset_factory
+
 from .models import Transaction, TransactionItem
 from parties.models import Party
 import logging
 
+
 logger = logging.getLogger(__name__)
+
 
 class TransactionForm(forms.ModelForm):
     class Meta:
@@ -13,7 +15,11 @@ class TransactionForm(forms.ModelForm):
         widgets = {
             'party': forms.Select(attrs={'class': 'form-control'}),
             'transaction_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Add notes (optional)'}),
+            'notes': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Add notes (optional)'
+            }),
         }
     
     def __init__(self, *args, **kwargs):
@@ -37,9 +43,13 @@ class TransactionItemForm(forms.ModelForm):
         widgets = {
             'item': forms.Select(attrs={'class': 'form-control item-item'}),
             'batch': forms.Select(attrs={'class': 'form-control item-batch'}),
-            'quantity': forms.NumberInput(attrs={'class': 'form-control item-quantity', 'step': '0.01', 'min': '0'}),
+            'quantity': forms.NumberInput(attrs={
+                'class': 'form-control item-quantity', 'step': '0.01', 'min': '0'
+            }),
             'rate': forms.NumberInput(attrs={'class': 'form-control item-rate', 'step': '0.01', 'min': '0'}),
-            'discount': forms.NumberInput(attrs={'class': 'form-control item-discount', 'step': '0.01', 'min': '0', 'value': '0'}),
+            'discount': forms.NumberInput(attrs={
+                'class': 'form-control item-discount', 'step': '0.01', 'min': '0', 'value': '0'
+            }),
         }
 
 

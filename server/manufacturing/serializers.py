@@ -1,10 +1,11 @@
 from rest_framework import serializers
+from trackbills.serializers import BaseModelSerializer
 from .models import Receipe
 from items.models import Item
 # from .models import BillOfMaterials, BOMLineItem, ProductionOrder, StockLedger
 
 
-class ReceipeListSerializer(serializers.ModelSerializer):
+class ReceipeListSerializer(BaseModelSerializer):
     """
     Lightweight serializer for recipe list views.
     Includes denormalized fields for efficient display without additional queries.
@@ -28,7 +29,7 @@ class ReceipeListSerializer(serializers.ModelSerializer):
         ]
 
 
-class ReceipeDetailSerializer(serializers.ModelSerializer):
+class ReceipeDetailSerializer(BaseModelSerializer):
     """
     Detailed serializer for recipe views with full item information.
     Includes nested item details for both finished product and raw material.
@@ -66,7 +67,7 @@ class ReceipeDetailSerializer(serializers.ModelSerializer):
         }
 
 
-class ReceipeCreateUpdateSerializer(serializers.ModelSerializer):
+class ReceipeCreateUpdateSerializer(BaseModelSerializer):
     """
     Serializer for creating and updating recipes.
     Includes validation to ensure unique combinations and proper field requirements.

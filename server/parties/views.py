@@ -11,18 +11,18 @@ class PartyListView(ListView):
     template_name = 'parties/party_list.html'
     context_object_name = 'parties'
     paginate_by = 20
-    
+
     def get_queryset(self):
         queryset = super().get_queryset()
         search = self.request.GET.get('search')
-        
+
         if search:
             queryset = queryset.filter(
                 Q(name__icontains=search) |
                 Q(contact_no__icontains=search) |
                 Q(email__icontains=search)
             )
-        
+
         return queryset
 
 
@@ -50,9 +50,10 @@ class PartyDetailView(DetailView):
     model = Party
     template_name = 'parties/party_detail.html'
     context_object_name = 'party'
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         party = self.get_object()
-        context['transactions'] = party.transactions.filter(is_deleted=False).order_by('-transaction_date')[:10]  # Last 10 active transactions
+        context['transactions'] = party.transactions.filter(is_deleted=False).order_by(
+            '-transaction_date')[:10]  # Last 10 active transactions
         return context

@@ -1,17 +1,23 @@
 from django.contrib import admin
-from .models import Item, Batch
+from .models import Item, Batch, Category
 
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name',)
+    search_fields = ('name',)
 
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
     list_display = ('name', 'code', 'unit', 'current_stock', 'purchase_price', 'sale_price')
-    list_filter = ('unit',)
+    list_filter = ('unit', 'categories')
     search_fields = ('name', 'code')
     readonly_fields = ['current_stock', 'created_at', 'updated_at']
     
     fieldsets = (
         ('Basic Information', {
-            'fields': ('name', 'code', 'description', 'unit')
+            'fields': ('name', 'code', 'description', 'unit', 'categories')
         }),
         ('Pricing', {
             'fields': ('purchase_price', 'sale_price')
@@ -24,6 +30,7 @@ class ItemAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
+    filter_horizontal = ('categories',)
     
     def is_low_stock(self, obj):
         return obj.is_low_stock()
@@ -33,9 +40,9 @@ class ItemAdmin(admin.ModelAdmin):
 
 @admin.register(Batch)
 class BatchAdmin(admin.ModelAdmin):
-    list_display = ('batch_number', 'item', 'manufacturing_date', 'expiry_date', 'current_stock', 'is_expired')
-    list_filter = ('item', 'manufacturing_date', 'expiry_date')
-    search_fields = ('batch_number', 'item__name')
+    list_display = ('batch_number', 'manufacturing_date', 'expiry_date', 'current_stock', 'is_expired')
+    list_filter = ('items', 'manufacturing_date', 'expiry_date')
+    search_fields = ('batch_number', 'items__name')
     readonly_fields = ('current_stock', 'created_at', 'updated_at')
     
     def is_expired(self, obj):

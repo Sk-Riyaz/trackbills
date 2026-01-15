@@ -1,8 +1,9 @@
 from rest_framework import serializers
+from trackbills.serializers import BaseModelSerializer
 from .models import Transaction, TransactionItem
 
 
-class TransactionItemSerializer(serializers.ModelSerializer):
+class TransactionItemSerializer(BaseModelSerializer):
     """Serializer for transaction line items"""
     item_name = serializers.CharField(source='item.name', read_only=True)
     batch_number = serializers.CharField(source='batch.batch_number', read_only=True, allow_null=True)
@@ -13,7 +14,7 @@ class TransactionItemSerializer(serializers.ModelSerializer):
         read_only_fields = ['transaction']
 
 
-class TransactionListSerializer(serializers.ModelSerializer):
+class TransactionListSerializer(BaseModelSerializer):
     """Lightweight serializer for list views"""
     party_name = serializers.CharField(source='party.name', read_only=True)
     item_count = serializers.SerializerMethodField()
@@ -27,7 +28,7 @@ class TransactionListSerializer(serializers.ModelSerializer):
         return obj.items.count()
 
 
-class TransactionSerializer(serializers.ModelSerializer):
+class TransactionSerializer(BaseModelSerializer):
     """Detailed serializer with nested items"""
     items = TransactionItemSerializer(many=True, read_only=True)
     party_name = serializers.CharField(source='party.name', read_only=True)
@@ -39,7 +40,7 @@ class TransactionSerializer(serializers.ModelSerializer):
         read_only_fields = ['transaction_number', 'total_amount', 'is_deleted', 'deleted_at', 'created_at', 'updated_at']
 
 
-class TransactionCreateSerializer(serializers.ModelSerializer):
+class TransactionCreateSerializer(BaseModelSerializer):
     """Serializer for creating transactions with items"""
     items = TransactionItemSerializer(many=True)
     

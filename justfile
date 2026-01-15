@@ -90,3 +90,23 @@ reset-db:
     cd server && rm -f db.sqlite3
     cd server && python manage.py migrate
     @echo "Database reset complete. Create a new superuser with 'just createsuperuser'"
+
+# Reset migrations: delete migration files, remove db, remake migrations, and migrate
+reset-migrations:
+    @echo "Deleting all migration files..."
+    cd server && find . -path "*/migrations/*.py" -not -name "__init__.py" -delete
+    @echo "Deleting database..."
+    cd server && rm -f db.sqlite3
+    @echo "Recreating migrations..."
+    cd server && {{python_path}} manage.py makemigrations parties items transactions manufacturing
+    @echo "Applying migrations..."
+    cd server && {{python_path}} manage.py migrate
+    @echo "Done. Don't forget to create a superuser with 'just createsuperuser'"
+
+
+# reset-all:
+#     rm -rf server/db.sqlite3
+#     rm -rf server/items/migrations server/parties/migrations server/transactions/migrations server/manufacturing/migrations
+#     @echo "All reset complete. Create a new superuser with 'just createsuperuser'"
+#     @just makemigrations
+#     @just migrate

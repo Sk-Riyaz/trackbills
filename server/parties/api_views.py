@@ -11,7 +11,7 @@ from .serializers import PartySerializer, PartyListSerializer, PartyWriteSeriali
 class PartyViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing parties (customers/suppliers).
-    
+
     Supports CRUD operations, search by name/contact/email, and ordering.
     """
     queryset = Party.objects.all()
@@ -21,14 +21,14 @@ class PartyViewSet(viewsets.ModelViewSet):
     ordering_fields = ['name', 'balance', 'created_at']
     filterset_fields = ['name', 'contact_no', 'email']
     ordering = ['name']
-    
+
     def get_serializer_class(self):
         if self.action == 'list':
             return PartyListSerializer
         elif self.action in ['create', 'update', 'partial_update']:
             return PartyWriteSerializer
         return PartySerializer
-    
+
     @swagger_auto_schema(
         request_body=PartyWriteSerializer,
         responses={201: PartySerializer}
@@ -39,7 +39,7 @@ class PartyViewSet(viewsets.ModelViewSet):
         party = serializer.save()
         response_serializer = PartySerializer(party)
         return Response(response_serializer.data, status=status.HTTP_201_CREATED)
-    
+
     @swagger_auto_schema(
         request_body=PartyWriteSerializer,
         responses={200: PartySerializer}
@@ -52,7 +52,7 @@ class PartyViewSet(viewsets.ModelViewSet):
         party = serializer.save()
         response_serializer = PartySerializer(party)
         return Response(response_serializer.data)
-    
+
     @swagger_auto_schema(
         request_body=PartyWriteSerializer,
         responses={200: PartySerializer}
@@ -60,7 +60,7 @@ class PartyViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         kwargs['partial'] = True
         return self.update(request, *args, **kwargs)
-    
+
     @action(detail=True, methods=['get'])
     def transactions(self, request, pk=None):
         """Get all active transactions for this party"""
@@ -69,7 +69,7 @@ class PartyViewSet(viewsets.ModelViewSet):
         transactions = party.transactions.filter(is_deleted=False).order_by('-transaction_date')
         serializer = TransactionSerializer(transactions, many=True, context={'request': request})
         return Response(serializer.data)
-    
+
     @action(detail=False, methods=['get'])
     def with_balance(self, request):
         """Get parties with non-zero balance"""
@@ -113,4 +113,3 @@ class PartyViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         result = serializer.save()
         return Response(result, status=status.HTTP_200_OK)
-
