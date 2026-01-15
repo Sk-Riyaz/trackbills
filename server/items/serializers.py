@@ -6,7 +6,7 @@ from django.db.models.functions import Lower
 
 class UnitSerializer(BaseModelSerializer):
     """Serializer for Units"""
-    
+
     class Meta:
         model = Unit
         fields = '__all__'
@@ -15,7 +15,7 @@ class UnitSerializer(BaseModelSerializer):
 
 class CategorySerializer(BaseModelSerializer):
     """Serializer for Categories"""
-    
+
     class Meta:
         model = Category
         fields = '__all__'
@@ -27,7 +27,7 @@ class BatchSerializer(BaseModelSerializer):
     """Serializer for Item Batches"""
     is_expired = serializers.BooleanField(read_only=True)
     item_name = serializers.CharField(source='item.name', read_only=True)
-    
+
     class Meta:
         model = Batch
         fields = '__all__'
@@ -37,7 +37,7 @@ class BatchSerializer(BaseModelSerializer):
 class ItemListSerializer(BaseModelSerializer):
     """Lightweight serializer for list views"""
     is_low_stock = serializers.BooleanField(read_only=True)
-    
+
     class Meta:
         model = Item
         fields = ['id', 'name', 'code', 'unit', 'current_stock', 'sale_price', 'is_low_stock']
@@ -47,12 +47,12 @@ class BatchChildSerializer(BaseModelSerializer):
     """Serializer for nested batch operations (excluding item reference)"""
     class Meta:
         model = Batch
-        fields = ['id', 'batch_number', 'manufacturing_date', 'expiry_date', 'current_stock', 'opening_stock']
+        fields = ['id', 'batch_number', 'manufacturing_date',
+                  'expiry_date', 'current_stock', 'opening_stock']
         read_only_fields = ['current_stock']
         extra_kwargs = {
             'batch_number': {'validators': []}
         }
-
 
 
 class ItemWriteSerializer(BaseModelSerializer):
@@ -61,7 +61,7 @@ class ItemWriteSerializer(BaseModelSerializer):
     batches = BatchChildSerializer(many=True, required=False)
     unit = UnitSerializer(read_only=False)
     categories = CategorySerializer(many=True, read_only=False)
-    
+
     class Meta:
         model = Item
         fields = [
@@ -69,21 +69,22 @@ class ItemWriteSerializer(BaseModelSerializer):
             'purchase_price', 'sale_price', 'sale_discount_percentage', 'sale_discount_amount',
             'is_manufacturing', 'is_batch_tracking',
             'opening_stock', 'current_stock', 'min_stock_qty', 'average_cost',
-            'created_at', 'updated_at', 
+            'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'current_stock', 'average_cost', 'created_at', 'updated_at', 'batches']
+        read_only_fields = ['id', 'current_stock',
+                            'average_cost', 'created_at', 'updated_at', 'batches']
 
     def create(self, validated_data):
         # Extract nested batch data if provided
         batches_data = validated_data.pop('batches', [])
         unit_data = validated_data.pop('unit', [])
         categories_data = validated_data.pop('categories', [])
-        
+
         # Create unit if nested data was provided
         if unit_data:
             unit, created = Unit.objects.get_or_create(**unit_data)
             validated_data['unit'] = unit
-        
+
         # Create item
         item = Item.objects.create(**validated_data)
 
@@ -95,7 +96,7 @@ class ItemWriteSerializer(BaseModelSerializer):
                 category, created = Category.objects.get_or_create(**category_data)
                 categories.append(category)
             item.categories.set(categories)
-        
+
         print(categories)
         # Create batches if nested data was provided
         if batches_data:
@@ -111,18 +112,18 @@ class ItemWriteSerializer(BaseModelSerializer):
                     )
                     batches.append(batch)
             item.batches.set(batches)
-        
+
         return item
-    
+
     def update(self, instance, validated_data):
         # Extract nested batch data if provided
         batches_data = validated_data.pop('batches', [])
-        
+
         # Update item fields
         for key, value in validated_data.items():
             setattr(instance, key, value)
         instance.save()
-        
+
         # Update or create batches if nested data was provided
         if batches_data:
             exclude_ids = []
@@ -141,13 +142,13 @@ class ItemWriteSerializer(BaseModelSerializer):
                     # Create new batch
                     batch = Batch.objects.create(item=instance, **batch_data)
                     exclude_ids.append(batch.id)
-            
+
             # Optional: Delete batches not in the list?
             # Party serializer doesn't delete addresses (it only has one address field).
             # For lists, we might want to delete missing ones, or just add/update.
             # Given "apply behaviour of PartyWriteSerializer", which is ambiguous on list deletion,
             # I'll stick to add/update to be safe and avoid data loss unless requested.
-        
+
         return instance
 
 
@@ -156,12 +157,12 @@ class ItemSerializer(BaseModelSerializer):
     batches = BatchSerializer(many=True, read_only=True)
     is_low_stock = serializers.BooleanField(read_only=True)
     batch_count = serializers.SerializerMethodField()
-    
+
     class Meta:
         model = Item
         fields = '__all__'
         read_only_fields = ['current_stock', 'average_cost', 'created_at', 'updated_at']
-    
+
     def get_batch_count(self, obj):
         return obj.batches.count()
 
@@ -262,4 +263,3 @@ class BulkItemSerializer(serializers.Serializer):
             'failed': failed_count,
             'results': results
         }
-

@@ -14,7 +14,7 @@ from .serializers import (
 class ItemViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing inventory items.
-    
+
     Supports CRUD operations, search by name/code, and ordering.
     """
     queryset = Item.objects.all()
@@ -23,14 +23,14 @@ class ItemViewSet(viewsets.ModelViewSet):
     search_fields = ['name', 'code']
     ordering_fields = ['name', 'current_stock', 'created_at']
     ordering = ['name']
-    
+
     def get_serializer_class(self):
         if self.action == 'list':
             return ItemListSerializer
         elif self.action in ['create', 'update', 'partial_update']:
             return ItemWriteSerializer
         return ItemSerializer
-    
+
     @swagger_auto_schema(
         request_body=ItemWriteSerializer,
         responses={201: ItemSerializer}
@@ -41,7 +41,7 @@ class ItemViewSet(viewsets.ModelViewSet):
         item = serializer.save()
         response_serializer = ItemSerializer(item)
         return Response(response_serializer.data, status=status.HTTP_201_CREATED)
-    
+
     @swagger_auto_schema(
         request_body=ItemWriteSerializer,
         responses={200: ItemSerializer}
@@ -54,7 +54,7 @@ class ItemViewSet(viewsets.ModelViewSet):
         item = serializer.save()
         response_serializer = ItemSerializer(item)
         return Response(response_serializer.data)
-    
+
     @swagger_auto_schema(
         request_body=ItemWriteSerializer,
         responses={200: ItemSerializer}
@@ -62,14 +62,14 @@ class ItemViewSet(viewsets.ModelViewSet):
     def partial_update(self, request, *args, **kwargs):
         kwargs['partial'] = True
         return self.update(request, *args, **kwargs)
-    
+
     @action(detail=False, methods=['get'])
     def low_stock(self, request):
         """Get items with stock below low stock alert level"""
         items = Item.objects.filter(current_stock__lte=F('min_stock_qty'))
         serializer = self.get_serializer(items, many=True)
         return Response(serializer.data)
-    
+
     @action(detail=True, methods=['get'])
     def batches(self, request, pk=None):
         """Get all batches for this item"""
@@ -77,7 +77,7 @@ class ItemViewSet(viewsets.ModelViewSet):
         batches = item.batches.all().order_by('-expiry_date')
         serializer = BatchSerializer(batches, many=True)
         return Response(serializer.data)
-    
+
     @action(detail=True, methods=['get'])
     def bom(self, request, pk=None):
         """Get Bill of Materials for this item if it exists"""
@@ -87,7 +87,7 @@ class ItemViewSet(viewsets.ModelViewSet):
             serializer = BOMSerializer(item.bom)
             return Response(serializer.data)
         return Response({'detail': 'No BOM defined for this item'}, status=404)
-    
+
     @swagger_auto_schema(
         request_body=BulkItemSerializer,
         responses={
@@ -136,7 +136,7 @@ class BatchViewSet(viewsets.ModelViewSet):
     ordering_fields = ['expiry_date', 'manufacturing_date', 'created_at']
     ordering = ['-created_at']
     filterset_fields = ['item']
-    
+
     @action(detail=False, methods=['get'])
     def expired(self, request):
         """Get all expired batches"""

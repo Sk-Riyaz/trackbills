@@ -9,52 +9,58 @@ class Unit(models.Model):
     short_name = models.CharField(max_length=10)
     is_deletable = models.BooleanField(default=True)
     is_editable = models.BooleanField(default=True)
-    
+
     def __str__(self):
         return self.name
 
 
 class Category(models.Model):
     name = models.CharField(max_length=100)
-    
+
     def __str__(self):
         return self.name
 
 
 class Item(models.Model):
     """Model for Items"""
-    
+
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=50, blank=True, null=True, help_text="SKU/Item Code")
     description = models.TextField(blank=True, null=True)
     unit = models.ForeignKey(Unit, on_delete=models.PROTECT)
     categories = models.ManyToManyField(Category, blank=True, related_name='items')
-    
-    # Pricing
-    purchase_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, default=0, help_text="Default purchase rate")
-    sale_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, default=0, help_text="Default sale rate")
-    sale_discount_percentage = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Default discount")
-    sale_discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Default discount")
 
-    is_manufacturing = models.BooleanField(default=False, help_text="Is this item a manufacturing item?")
-    is_batch_tracking = models.BooleanField(default=False, help_text="Is this item a batch tracking item?")
-    
+    # Pricing
+    purchase_price = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, default=0, help_text="Default purchase rate")
+    sale_price = models.DecimalField(max_digits=10, decimal_places=2,
+                                     blank=True, null=True, default=0, help_text="Default sale rate")
+    sale_discount_percentage = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, help_text="Default discount")
+    sale_discount_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, help_text="Default discount")
+
+    is_manufacturing = models.BooleanField(
+        default=False, help_text="Is this item a manufacturing item?")
+    is_batch_tracking = models.BooleanField(
+        default=False, help_text="Is this item a batch tracking item?")
+
     # Stock management
     opening_stock = models.DecimalField(
-        max_digits=10, 
-        decimal_places=2, 
+        max_digits=10,
+        decimal_places=2,
         default=0,
         help_text="Opening stock for the item"
     )
     current_stock = models.DecimalField(
-        max_digits=10, 
-        decimal_places=2, 
+        max_digits=10,
+        decimal_places=2,
         default=0,
         help_text="Auto-updated on transactions"
     )
     min_stock_qty = models.DecimalField(
-        max_digits=10, 
-        decimal_places=2, 
+        max_digits=10,
+        decimal_places=2,
         default=0,
         help_text="Alert when stock falls below this level"
     )
@@ -64,10 +70,10 @@ class Item(models.Model):
         default=0,
         help_text="Weighted average cost per unit (for manufacturing)"
     )
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         db_table = 'items'
         ordering = ['name']
@@ -83,10 +89,10 @@ class Item(models.Model):
                 violation_error_message="An Item with this code already exists."
             )
         ]
-    
+
     def __str__(self):
         return f"{self.name} ({self.code or 'No Code'})"
-    
+
     def is_low_stock(self):
         """Check if item is low on stock"""
         return self.current_stock <= self.min_stock_qty if self.min_stock_qty > 0 else False
@@ -94,7 +100,7 @@ class Item(models.Model):
 
 class Batch(models.Model):
     """Model for Item batches - optional batch tracking per Item"""
-    
+
     items = models.ManyToManyField(Item, related_name='batches', blank=True)
     batch_number = models.CharField(max_length=50, unique=True)
     manufacturing_date = models.DateField(blank=True, null=True)
@@ -113,15 +119,15 @@ class Batch(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         db_table = 'batches'
         ordering = ['-created_at']  # LIFO ordering for purchases
         verbose_name_plural = "Stock Tracking"
-    
+
     def __str__(self):
         return self.batch_number
-    
+
     def is_expired(self):
         """Check if batch is expired"""
         if not self.expiry_date:

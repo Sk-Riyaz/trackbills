@@ -2,11 +2,11 @@ from django.contrib import admin
 from .models import Item, Batch, Category
 
 
-
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ('name',)
     search_fields = ('name',)
+
 
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
@@ -14,7 +14,7 @@ class ItemAdmin(admin.ModelAdmin):
     list_filter = ('unit', 'categories')
     search_fields = ('name', 'code')
     readonly_fields = ['current_stock', 'created_at', 'updated_at']
-    
+
     fieldsets = (
         ('Basic Information', {
             'fields': ('name', 'code', 'description', 'unit', 'categories')
@@ -31,7 +31,7 @@ class ItemAdmin(admin.ModelAdmin):
         }),
     )
     filter_horizontal = ('categories',)
-    
+
     def is_low_stock(self, obj):
         return obj.is_low_stock()
     is_low_stock.boolean = True
@@ -40,11 +40,12 @@ class ItemAdmin(admin.ModelAdmin):
 
 @admin.register(Batch)
 class BatchAdmin(admin.ModelAdmin):
-    list_display = ('batch_number', 'manufacturing_date', 'expiry_date', 'current_stock', 'is_expired')
+    list_display = ('batch_number', 'manufacturing_date',
+                    'expiry_date', 'current_stock', 'is_expired')
     list_filter = ('items', 'manufacturing_date', 'expiry_date')
     search_fields = ('batch_number', 'items__name')
     readonly_fields = ('current_stock', 'created_at', 'updated_at')
-    
+
     def is_expired(self, obj):
         return obj.is_expired()
     is_expired.boolean = True

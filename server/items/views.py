@@ -1,3 +1,4 @@
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView
 from django.urls import reverse_lazy, reverse
@@ -11,23 +12,23 @@ class ItemListView(ListView):
     template_name = 'items/item_list.html'
     context_object_name = 'items'
     paginate_by = 20
-    
+
     def get_queryset(self):
         queryset = super().get_queryset()
         search = self.request.GET.get('search')
         low_stock = self.request.GET.get('low_stock')
-        
+
         if search:
             queryset = queryset.filter(
                 Q(name__icontains=search) |
                 Q(code__icontains=search) |
                 Q(description__icontains=search)
             )
-        
+
         if low_stock == 'true':
             # Filter Items with low stock
             queryset = [p for p in queryset if p.is_low_stock()]
-        
+
         return queryset
 
 
@@ -36,7 +37,7 @@ class ItemCreateView(CreateView):
     form_class = ItemForm
     template_name = 'items/item_form.html'
     success_url = reverse_lazy('item_list')
-    
+
     def form_valid(self, form):
         try:
             return super().form_valid(form)
@@ -60,7 +61,7 @@ class ItemUpdateView(UpdateView):
     form_class = ItemForm
     template_name = 'items/item_form.html'
     success_url = reverse_lazy('item_list')
-    
+
     def form_valid(self, form):
         try:
             return super().form_valid(form)
@@ -89,7 +90,7 @@ class ItemDetailView(DetailView):
     model = Item
     template_name = 'items/item_detail.html'
     context_object_name = 'item'
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Get recent active transactions for this item
@@ -107,11 +108,11 @@ class BatchListView(ListView):
     model = Batch
     template_name = 'items/batch_list.html'
     context_object_name = 'batches'
-    
+
     def get_queryset(self):
         item_id = self.kwargs.get('item_id')
         return Batch.objects.filter(item_id=item_id)
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['item'] = get_object_or_404(Item, pk=self.kwargs.get('item_id'))
@@ -122,21 +123,21 @@ class BatchCreateView(CreateView):
     model = Batch
     form_class = BatchForm
     template_name = 'items/batch_form.html'
-    
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         item_id = self.kwargs.get('item_id')
         kwargs['item'] = get_object_or_404(Item, pk=item_id)
         return kwargs
-    
+
     def form_valid(self, form):
         item_id = self.kwargs.get('item_id')
         form.instance.item = get_object_or_404(Item, pk=item_id)
         return super().form_valid(form)
-    
+
     def get_success_url(self):
         return reverse('batch_list', kwargs={'item_id': self.object.item.id})
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['item'] = get_object_or_404(Item, pk=self.kwargs.get('item_id'))
@@ -147,15 +148,15 @@ class BatchUpdateView(UpdateView):
     model = Batch
     form_class = BatchForm
     template_name = 'items/batch_form.html'
-    
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['item'] = self.object.item
         return kwargs
-    
+
     def get_success_url(self):
         return reverse('batch_list', kwargs={'item_id': self.object.item.id})
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['item'] = self.object.item
@@ -166,7 +167,7 @@ class BatchDetailView(DetailView):
     model = Batch
     template_name = 'items/batch_detail.html'
     context_object_name = 'batch'
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Get recent active transactions for this batch
@@ -181,13 +182,13 @@ class BatchDetailView(DetailView):
 class BatchDeleteView(DeleteView):
     model = Batch
     template_name = 'items/batch_confirm_delete.html'
-    
+
     def get_success_url(self):
         return reverse('batch_list', kwargs={'item_id': self.object.item.id})
 
 
 # AJAX API for batch selection in transactions
-from django.http import JsonResponse
+
 
 def get_item_batches(request, item_id):
     """
@@ -197,7 +198,7 @@ def get_item_batches(request, item_id):
     """
     item = get_object_or_404(Item, pk=item_id)
     transaction_type = request.GET.get('transaction_type', 'SALE')
-    
+
     # Get batches with stock
     if transaction_type == 'PURCHASE':
         # LIFO - newest first (default ordering)
@@ -205,7 +206,7 @@ def get_item_batches(request, item_id):
     else:
         # FIFO - oldest first
         batches = item.batches.order_by('created_at')
-    
+
     # Format batch data
     batch_data = []
     for batch in batches:
@@ -217,7 +218,7 @@ def get_item_batches(request, item_id):
             'current_stock': float(batch.current_stock),
             'is_expired': batch.is_expired(),
         })
-    
+
     return JsonResponse({
         'batches': batch_data,
         'has_batches': len(batch_data) > 0
