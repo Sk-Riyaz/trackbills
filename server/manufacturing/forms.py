@@ -1,3 +1,4 @@
+from django.forms import formset_factory
 from django import forms
 from .models import Receipe
 from items.models import Item
@@ -23,7 +24,7 @@ from django.db import models
 #             }),
 #             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
 #         }
-    
+
 #     def __init__(self, *args, **kwargs):
 #         super().__init__(*args, **kwargs)
 #         # Only show items that don't already have a BOM, unless we're editing
@@ -92,7 +93,7 @@ from django.db import models
 #                 'placeholder': 'Optional notes about this production run'
 #             }),
 #         }
-    
+
 #     def __init__(self, *args, **kwargs):
 #         super().__init__(*args, **kwargs)
 #         # Only show items that have an active BOM
@@ -132,28 +133,27 @@ class ReceipeIngredientForm(forms.Form):
         label='Quantity Needed',
         required=False
     )
-    
+
     def clean(self):
         """Validate that both fields are filled together or both are empty"""
         cleaned_data = super().clean()
         raw_material = cleaned_data.get('raw_material')
         quantity_needed = cleaned_data.get('quantity_needed')
-        
+
         # If this form is marked for deletion, skip validation
         if cleaned_data.get('DELETE'):
             return cleaned_data
-        
+
         # Check if only one field is filled (partial completion)
         if raw_material and not quantity_needed:
             raise forms.ValidationError('Please enter a quantity for the selected raw material.')
         elif quantity_needed and not raw_material:
             raise forms.ValidationError('Please select a raw material for the entered quantity.')
-        
+
         return cleaned_data
 
 
 # Formset for recipe ingredients
-from django.forms import formset_factory
 
 ReceipeFormSet = formset_factory(
     ReceipeIngredientForm,
@@ -162,4 +162,3 @@ ReceipeFormSet = formset_factory(
     min_num=1,
     validate_min=True,
 )
-

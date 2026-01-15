@@ -54,18 +54,18 @@ from .serializers import (
 class ReceipeViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing manufacturing recipes.
-    
+
     A recipe defines the raw materials needed to produce one unit of a finished product.
     Each recipe entry specifies one raw material and the quantity needed.
     """
     queryset = Receipe.objects.select_related('finished_product', 'raw_material').all()
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['finished_product', 'raw_material']
-    search_fields = ['finished_product__name', 'finished_product__code', 
+    search_fields = ['finished_product__name', 'finished_product__code',
                      'raw_material__name', 'raw_material__code']
     ordering_fields = ['finished_product__name', 'raw_material__name', 'quantity_needed']
     ordering = ['finished_product__name', 'raw_material__name']
-    
+
     def get_serializer_class(self):
         """Return appropriate serializer based on action"""
         if self.action == 'list':
@@ -73,7 +73,7 @@ class ReceipeViewSet(viewsets.ModelViewSet):
         elif self.action in ['create', 'update', 'partial_update']:
             return ReceipeCreateUpdateSerializer
         return ReceipeDetailSerializer
-    
+
     @extend_schema(
         summary="Get recipe ingredients by product",
         description="Retrieve all recipe ingredients (raw materials) needed to manufacture a specific finished product.",
@@ -96,21 +96,21 @@ class ReceipeViewSet(viewsets.ModelViewSet):
     def by_product(self, request):
         """
         Get all recipe ingredients for a specific finished product.
-        
+
         Query Parameters:
             product_id (int): The ID of the finished product
-            
+
         Returns:
             List of recipe ingredients needed for the specified product
         """
         product_id = request.query_params.get('product_id')
-        
+
         if not product_id:
             return Response(
                 {'detail': 'product_id query parameter is required'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         try:
             product_id = int(product_id)
         except (ValueError, TypeError):
@@ -118,10 +118,10 @@ class ReceipeViewSet(viewsets.ModelViewSet):
                 {'detail': 'product_id must be a valid integer'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         recipes = self.queryset.filter(finished_product_id=product_id)
         serializer = ReceipeListSerializer(recipes, many=True)
-        
+
         return Response({
             'product_id': product_id,
             'ingredient_count': recipes.count(),
@@ -138,20 +138,20 @@ class ReceipeViewSet(viewsets.ModelViewSet):
 #     filter_backends = [filters.SearchFilter]
 #     search_fields = ['finished_product__name', 'description']
 #     filterset_fields = ['is_active']
-    
+
 #     def get_serializer_class(self):
 #         if self.action == 'list':
 #             return BOMListSerializer
 #         return BOMSerializer
-    
+
 #     @action(detail=True, methods=['get'])
 #     def cost_breakdown(self, request, pk=None):
 #         """Get detailed cost breakdown for different quantities"""
 #         bom = self.get_object()
-        
+
 #         quantities = [1, 10, 50, 100]
 #         breakdown = []
-        
+
 #         for qty in quantities:
 #             total_cost = bom.calculate_cost(qty)
 #             breakdown.append({
@@ -159,7 +159,7 @@ class ReceipeViewSet(viewsets.ModelViewSet):
 #                 'total_cost': float(total_cost),
 #                 'cost_per_unit': float(total_cost / qty)
 #             })
-        
+
 #         return Response(breakdown)
 
 
@@ -174,20 +174,20 @@ class ReceipeViewSet(viewsets.ModelViewSet):
 #     ordering_fields = ['production_date', 'created_at']
 #     ordering = ['-production_date']
 #     filterset_fields = ['status', 'finished_product']
-    
+
 #     def get_serializer_class(self):
 #         if self.action == 'list':
 #             return ProductionOrderListSerializer
 #         return ProductionOrderSerializer
-    
+
 #     @action(detail=True, methods=['post'])
 #     def process(self, request, pk=None):
 #         """Process/execute a production order"""
 #         from .services import process_production_order
-        
+
 #         order = self.get_object()
 #         success, message, cost = process_production_order(order)
-        
+
 #         if success:
 #             return Response({
 #                 'success': True,
@@ -200,14 +200,14 @@ class ReceipeViewSet(viewsets.ModelViewSet):
 #                 'success': False,
 #                 'message': message
 #             }, status=status.HTTP_400_BAD_REQUEST)
-    
+
 #     @action(detail=True, methods=['get'])
 #     def validate_stock(self, request, pk=None):
 #         """Check if sufficient stock is available for production"""
 #         from .services import validate_stock_availability
-        
+
 #         order = self.get_object()
-        
+
 #         try:
 #             bom = order.finished_product.bom
 #         except:
@@ -215,16 +215,16 @@ class ReceipeViewSet(viewsets.ModelViewSet):
 #                 'valid': False,
 #                 'message': 'No BOM defined for this product'
 #             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
 #         insufficient = validate_stock_availability(bom, order.quantity_to_produce)
-        
+
 #         if insufficient:
 #             return Response({
 #                 'valid': False,
 #                 'message': 'Insufficient stock',
 #                 'shortages': insufficient
 #             })
-        
+
 #         return Response({
 #             'valid': True,
 #             'message': 'Sufficient stock available'
@@ -241,15 +241,15 @@ class ReceipeViewSet(viewsets.ModelViewSet):
 #     ordering_fields = ['date']
 #     ordering = ['-date']
 #     filterset_fields = ['item', 'transaction_type', 'production_order']
-    
+
 #     @action(detail=False, methods=['get'])
 #     def by_item(self, request):
 #         """Get stock movements grouped by item"""
 #         item_id = request.query_params.get('item_id')
-        
+
 #         if not item_id:
 #             return Response({'detail': 'item_id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
 #         ledger_entries = self.queryset.filter(item_id=item_id)
 #         serializer = self.get_serializer(ledger_entries, many=True)
 #         return Response(serializer.data)
