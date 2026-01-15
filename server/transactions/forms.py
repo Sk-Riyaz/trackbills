@@ -21,12 +21,12 @@ class TransactionForm(forms.ModelForm):
                 'placeholder': 'Add notes (optional)'
             }),
         }
-    
+
     def __init__(self, *args, **kwargs):
         # Extract transaction_type before calling super().__init__
         transaction_type = kwargs.pop('transaction_type', None)
         super().__init__(*args, **kwargs)
-        
+
         # Filter parties based on transaction type if needed
         if transaction_type:
             # You can filter parties here based on transaction type if needed
@@ -53,28 +53,27 @@ class TransactionItemForm(forms.ModelForm):
         }
 
 
-
 class TransactionItemFormSet(forms.BaseInlineFormSet):
     """Custom formset to prevent duplicate items in a transaction"""
-    
+
     def clean(self):
         """Validate that no duplicate items exist"""
         if any(self.errors):
             # Don't validate if there are already errors
             return
-        
+
         items = []
         duplicates = []
-        
+
         for form in self.forms:
             if form.cleaned_data and not form.cleaned_data.get('DELETE'):
                 item = form.cleaned_data.get('item')
                 batch = form.cleaned_data.get('batch')
-                
+
                 # Create unique key (item + batch combo)
                 # Same item with different batches is allowed
                 key = (item.id if item else None, batch.id if batch else None)
-                
+
                 logger.debug(f"Key: {key}, {items}, {duplicates}")
                 if key in items and item:
                     logger.debug(f"Duplicate item: {item.name}, {key}")
@@ -82,7 +81,7 @@ class TransactionItemFormSet(forms.BaseInlineFormSet):
                     form.add_error('item', 'Duplicate item')
                 elif key not in items:
                     items.append(key)
-        
+
         if duplicates:
             raise forms.ValidationError(
                 f"Duplicate items found: {', '.join(set(duplicates))}. "

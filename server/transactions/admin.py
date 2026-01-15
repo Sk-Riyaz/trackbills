@@ -11,12 +11,13 @@ class TransactionItemInline(admin.TabularInline):
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ['transaction_number', 'transaction_type', 'party', 'transaction_date', 'total_amount', 'created_at']
+    list_display = ['transaction_number', 'transaction_type',
+                    'party', 'transaction_date', 'total_amount', 'created_at']
     list_filter = ['transaction_type', 'transaction_date', 'created_at']
     search_fields = ['transaction_number', 'party__name']
     readonly_fields = ['transaction_number', 'total_amount', 'created_at', 'updated_at']
     inlines = [TransactionItemInline]
-    
+
     fieldsets = (
         ('Transaction Details', {
             'fields': ('transaction_number', 'transaction_type', 'party', 'transaction_date')
@@ -29,7 +30,7 @@ class TransactionAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
-    
+
     def save_related(self, request, form, formsets, change):
         """Save related formsets and recalculate total"""
         super().save_related(request, form, formsets, change)
