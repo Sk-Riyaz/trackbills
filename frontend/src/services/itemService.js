@@ -43,6 +43,12 @@ const itemService = {
         const response = await api.post('/items/bulk/', payload);
         return response.data;
     },
+
+    // Get batches for an item
+    getItemBatches: async (itemId) => {
+        const response = await api.get(`/items/${itemId}/batches/`);
+        return response.data;
+    },
 };
 
 export default itemService;

@@ -5,7 +5,7 @@ from .models import Transaction, TransactionItem
 class TransactionItemInline(admin.TabularInline):
     model = TransactionItem
     extra = 1
-    fields = ['item', 'quantity', 'rate', 'amount']
+    fields = ['item', 'quantity', 'txn_item_price', 'amount']
     readonly_fields = ['amount']
 
 

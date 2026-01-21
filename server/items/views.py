@@ -111,7 +111,7 @@ class BatchListView(ListView):
 
     def get_queryset(self):
         item_id = self.kwargs.get('item_id')
-        return Batch.objects.filter(item_id=item_id)
+        return Batch.objects.filter(items__id=item_id)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

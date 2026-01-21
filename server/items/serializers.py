@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from trackbills.serializers import BaseModelSerializer
-from .models import Item, Batch, Unit, Category
+from .models import Item, Batch, Unit, Category, ItemBatch
 from django.db.models.functions import Lower
 from manufacturing.serializers import RecipeDetailSerializer, RecipeWriteSerializer
 from manufacturing.models import Recipe
@@ -26,14 +26,26 @@ class CategorySerializer(BaseModelSerializer):
 
 
 class BatchSerializer(BaseModelSerializer):
-    """Serializer for Item Batches"""
+    """Serializer for Item Batches (Metadata only)"""
     is_expired = serializers.BooleanField(read_only=True)
-    item_name = serializers.CharField(source='item.name', read_only=True)
 
     class Meta:
         model = Batch
-        fields = '__all__'
+        fields = ['id', 'batch_number', 'manufacturing_date', 'expiry_date', 'is_expired', 'created_at', 'updated_at']
         read_only_fields = ['created_at', 'updated_at']
+
+
+class ItemBatchSerializer(BaseModelSerializer):
+    """Serializer for Item-Batch mapping with stock and price"""
+    batch_number = serializers.CharField(source='batch.batch_number', read_only=True)
+    manufacturing_date = serializers.DateField(source='batch.manufacturing_date', read_only=True)
+    expiry_date = serializers.DateField(source='batch.expiry_date', read_only=True)
+    is_expired = serializers.BooleanField(source='batch.is_expired', read_only=True)
+
+    class Meta:
+        model = ItemBatch
+        fields = ['id', 'batch', 'batch_number', 'manufacturing_date', 'expiry_date', 
+                  'purchase_price', 'current_stock', 'opening_stock', 'is_expired']
 
 
 class ItemListSerializer(BaseModelSerializer):
@@ -45,16 +57,17 @@ class ItemListSerializer(BaseModelSerializer):
     class Meta:
         model = Item
         fields = ['id', 'name', 'code', 'unit', 'categories',
-                  'current_stock', 'purchase_price', 'sale_price', 'is_low_stock']
+                  'current_stock', 'purchase_price', 'sale_price', 'is_low_stock', 'is_batch_tracking']
 
 
 class BatchChildSerializer(BaseModelSerializer):
-    """Serializer for nested batch operations (excluding item reference)"""
+    """Serializer for nested batch operations in ItemWriteSerializer"""
+    purchase_price = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    opening_stock = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+
     class Meta:
         model = Batch
-        fields = ['id', 'batch_number', 'manufacturing_date',
-                  'expiry_date', 'current_stock', 'opening_stock']
-        read_only_fields = ['current_stock']
+        fields = ['id', 'batch_number', 'manufacturing_date', 'expiry_date', 'purchase_price', 'opening_stock']
         extra_kwargs = {
             'batch_number': {'validators': []}
         }
@@ -145,7 +158,7 @@ class ItemWriteSerializer(BaseModelSerializer):
 
 class ItemSerializer(BaseModelSerializer):
     """Detailed serializer for Item with nested batches (read operations)"""
-    batches = BatchSerializer(many=True, read_only=True)
+    batches = ItemBatchSerializer(source='item_batches', many=True, read_only=True)
     recipe = RecipeDetailSerializer(read_only=True)
     is_low_stock = serializers.BooleanField(read_only=True)
     batch_count = serializers.SerializerMethodField()

@@ -39,16 +39,16 @@ class TransactionForm(forms.ModelForm):
 class TransactionItemForm(forms.ModelForm):
     class Meta:
         model = TransactionItem
-        fields = ['item', 'batch', 'quantity', 'rate', 'discount']
+        fields = ['item', 'batch', 'quantity', 'txn_item_price', 'txn_item_discount']
         widgets = {
             'item': forms.Select(attrs={'class': 'form-control item-item'}),
             'batch': forms.Select(attrs={'class': 'form-control item-batch'}),
             'quantity': forms.NumberInput(attrs={
                 'class': 'form-control item-quantity', 'step': '0.01', 'min': '0'
             }),
-            'rate': forms.NumberInput(attrs={'class': 'form-control item-rate', 'step': '0.01', 'min': '0'}),
-            'discount': forms.NumberInput(attrs={
-                'class': 'form-control item-discount', 'step': '0.01', 'min': '0', 'value': '0'
+            'txn_item_price': forms.NumberInput(attrs={'class': 'form-control item-txn_item_price', 'step': '0.01', 'min': '0'}),
+            'txn_item_discount': forms.NumberInput(attrs={
+                'class': 'form-control item-txn_item_discount', 'step': '0.01', 'min': '0', 'value': '0'
             }),
         }
 

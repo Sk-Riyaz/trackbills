@@ -1,3 +1,5 @@
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -23,10 +25,76 @@ class TransactionViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         if self.action == 'list':
             return TransactionListSerializer
-        elif self.action == 'create':
+        elif self.action in ['create', 'update', 'partial_update']:
             return TransactionCreateSerializer
         return TransactionSerializer
 
+    @swagger_auto_schema(
+        responses={200: TransactionListSerializer(many=True)}
+    )
+    def list(self, request, *args, **kwargs):
+        """List transactions with summary information"""
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        request_body=TransactionCreateSerializer,
+        responses={201: TransactionSerializer},
+        operation_description="""
+        Create a new transaction (Purchase or Sale).
+
+        Field mappings:
+        - **party**: ID of the customer/supplier
+        - **transaction_type**: 'SALE' or 'PURCHASE'
+        - **items**: List of products in the transaction
+            - **item**: ID of the Item
+            - **batch_number**: (Optional) String for single batch (e.g., 'B001')
+            - **batch_details**: (Optional) List of {batch: id, quantity: qty} for multi-batch splits
+        """,
+        example={
+            "party": 1,
+            "transaction_type": "SALE",
+            "transaction_date": "2026-01-16T21:00:00Z",
+            "items": [
+                {
+                    "item": 1,
+                    "quantity": 10,
+                    "txn_item_price": 150.0,
+                    "txn_item_discount": 5.0,
+                    "batch_details": [
+                        {"batch": 10, "quantity": 4},
+                        {"batch": 11, "quantity": 6}
+                    ]
+                }
+            ],
+            "paid_amount": 1450.0
+        }
+    )
+    def create(self, request, *args, **kwargs):
+        """Create a new transaction with line items"""
+        return super().create(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        responses={
+            200: openapi.Response(
+                description="Transaction soft deleted successfully",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'detail': openapi.Schema(type=openapi.TYPE_STRING, example='Transaction soft deleted successfully')
+                    }
+                )
+            ),
+            400: openapi.Response(
+                description="Transaction already deleted",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'detail': openapi.Schema(type=openapi.TYPE_STRING, example='Transaction is already deleted')
+                    }
+                )
+            )
+        }
+    )
     @action(detail=True, methods=['post'])
     def soft_delete(self, request, pk=None):
         """Soft delete a transaction (reverses stock changes)"""
@@ -37,6 +105,9 @@ class TransactionViewSet(viewsets.ModelViewSet):
                 {'detail': 'Transaction is already deleted'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+        # Delete all items - this will trigger the delete() method which reverses stock
+        transaction.items.all().delete()
 
         transaction.is_deleted = True
         transaction.deleted_at = timezone.now()

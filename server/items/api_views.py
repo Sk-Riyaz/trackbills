@@ -88,10 +88,11 @@ class ItemViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get'])
     def batches(self, request, pk=None):
-        """Get all batches for this item"""
+        """Get all batches for this item with stock information"""
+        from .serializers import ItemBatchSerializer
         item = self.get_object()
-        batches = item.batches.all().order_by('-expiry_date')
-        serializer = BatchSerializer(batches, many=True)
+        item_batches = item.item_batches.all().select_related('batch').order_by('-batch__created_at')
+        serializer = ItemBatchSerializer(item_batches, many=True)
         return Response(serializer.data)
 
     @action(detail=True, methods=['get'])
@@ -151,7 +152,7 @@ class BatchViewSet(viewsets.ModelViewSet):
     filter_backends = [filters.OrderingFilter]
     ordering_fields = ['expiry_date', 'manufacturing_date', 'created_at']
     ordering = ['-created_at']
-    filterset_fields = ['item']
+    filterset_fields = ['items']
 
     @action(detail=False, methods=['get'])
     def expired(self, request):

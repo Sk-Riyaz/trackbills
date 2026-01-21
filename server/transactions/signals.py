@@ -1,14 +1,12 @@
-from django.db.models.signals import post_save, post_delete, pre_delete, pre_save
+from django.db.models.signals import post_save, post_delete, pre_save
 from django.dispatch import receiver
-from django.db import models
-from .models import Transaction, TransactionItem
+from .models import Transaction
 import logging
 
 logger = logging.getLogger(__name__)
 
 
-# Store old values before deletion/update
-_deleted_items = {}
+# Store old values before update
 _old_transaction_states = {}
 
 
@@ -24,45 +22,6 @@ def store_transaction_before_save(sender, instance, **kwargs):
             }
         except Transaction.DoesNotExist:
             pass
-
-
-@receiver(pre_delete, sender=TransactionItem)
-def store_item_before_delete(sender, instance, **kwargs):
-    """Store transaction item data before deletion for rollback"""
-    _deleted_items[instance.id] = {
-        'transaction': instance.transaction,
-        'item': instance.item,
-        'quantity': instance.quantity,
-        'transaction_type': instance.transaction.transaction_type
-    }
-
-
-@receiver(post_delete, sender=TransactionItem)
-def update_stock_and_balance_on_delete(sender, instance, **kwargs):
-    """Reverse stock and balance changes when transaction item is deleted"""
-    # Get stored data
-    item_data = _deleted_items.pop(instance.id, None)
-    if not item_data:
-        return
-
-    item = item_data['item']
-    transaction = item_data['transaction']
-    quantity = item_data['quantity']
-    transaction_type = item_data['transaction_type']
-
-    # Reverse stock changes
-    if transaction_type == 'PURCHASE':
-        # Reverse purchase: decrease stock
-        item.current_stock -= quantity
-    else:  # SALE
-        # Reverse sale: increase stock
-        item.current_stock += quantity
-
-    item.save(update_fields=['current_stock'])
-
-    # Recalculate transaction total
-    if transaction.id:  # Make sure transaction still exists
-        transaction.calculate_total()
 
 
 @receiver(post_save, sender=Transaction)

@@ -34,7 +34,7 @@
         <h4>Items</h4>
 
         {{ items_formset.management_form }}
-        
+
         {% if items_formset.non_form_errors %}
         <div class="alert alert-danger">
             <strong>Error:</strong> {{ items_formset.non_form_errors }}
@@ -107,7 +107,7 @@
 <script>
     let formIndex = {{ items_formset.total_form_count }};
     const transactionType = '{{ transaction_type }}';  // 'PURCHASE' or 'SALE'
-    
+
     const itemOptions = [
         {% for item in items_formset.form.fields.item.queryset %}
         { value: '{{ item.id }}', text: '{{ item.name }}', price: {{ item.sale_price|default:0 }} },
@@ -215,10 +215,10 @@
         try {
             const response = await fetch(`/items/${itemId}/batches/api/?transaction_type=${transactionType}`);
             const data = await response.json();
-            
+
             // Clear existing options except "No batch"
             batchSelect.innerHTML = '<option value="">No batch</option>';
-            
+
             if (data.has_batches) {
                 data.batches.forEach((batch, index) => {
                     const option = document.createElement('option');
@@ -228,12 +228,12 @@
                     option.textContent = `${batch.batch_number} (${stockInfo})${expiredTag}`;
                     option.dataset.stock = batch.current_stock;
                     option.dataset.expired = batch.is_expired;
-                    
+
                     // Auto-select first batch (LIFO for purchase, FIFO for sale)
                     if (index === 0) {
                         option.selected = true;
                     }
-                    
+
                     batchSelect.appendChild(option);
                 });
                 batchSelect.disabled = false;
@@ -264,13 +264,13 @@
         }
         if (itemSelect) {
             itemSelect.addEventListener('change', function () {
-                // Auto-fill rate when item is selected
+                // Auto-fill txn_item_price when item is selected
                 const selectedItem = itemOptions.find(p => p.value == this.value);
                 if (selectedItem && rateInput) {
                     rateInput.value = selectedItem.price;
                     updateItemAmount(row);
                 }
-                
+
                 // Load batches for the selected item
                 const batchSelect = row.querySelector('.item-batch');
                 if (this.value && batchSelect) {
@@ -286,7 +286,7 @@
     // Attach listeners to existing items
     document.addEventListener('DOMContentLoaded', function () {
         const existingItems = document.querySelectorAll('.formset-item');
-        
+
         // If no items exist, add one
         if (existingItems.length === 0) {
             addItem();
@@ -297,7 +297,7 @@
                 updateItemAmount(row);
             });
         }
-        
+
         updateGrandTotal();
     });
 </script>

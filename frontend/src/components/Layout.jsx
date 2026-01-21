@@ -45,11 +45,11 @@ function Layout() {
                 {/* Header */}
                 <header className="header">
                     <div className="header-actions">
-                        <Link to="/transactions/purchase/new" className="btn btn-purchase">
+                        <Link to="/transactions/purchases/new?type=purchase" className="btn btn-purchase">
                             <span className="btn-icon">📥</span>
                             Add Purchase
                         </Link>
-                        <Link to="/transactions/sale/new" className="btn btn-sale">
+                        <Link to="/transactions/sales/new?type=sale" className="btn btn-sale">
                             <span className="btn-icon">📤</span>
                             Add Sale
                         </Link>

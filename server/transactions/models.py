@@ -18,8 +18,15 @@ class Transaction(models.Model):
     transaction_number = models.CharField(max_length=50, unique=True, editable=False)
     transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPE_CHOICES)
     party = models.ForeignKey(Party, on_delete=models.PROTECT, related_name='transactions')
-    transaction_date = models.DateField(default=timezone.now)
+    transaction_date = models.DateTimeField(default=timezone.now)
+
+    # Financial fields
+    shipping_charges = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    txn_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    paid_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                     help_text="Amount paid (for purchase) or received (for sale)")
+
     notes = models.TextField(blank=True, null=True)
 
     # Soft delete fields
@@ -59,16 +66,17 @@ class Transaction(models.Model):
         super().save(*args, **kwargs)
 
     def calculate_total(self):
-        """Calculate total from all transaction items"""
+        """Calculate total from all transaction items, shipping, and discounts"""
         # Store old amount for signal handler
         self._old_total_amount = self.total_amount
 
-        total = self.items.aggregate(
+        items_total = self.items.aggregate(
             total=models.Sum('amount')
         )['total'] or 0
-        self.total_amount = total
+
+        self.total_amount = items_total + self.shipping_charges - self.txn_discount
         self.save(update_fields=['total_amount'])
-        return total
+        return self.total_amount
 
 
 class TransactionItem(models.Model):
@@ -78,14 +86,23 @@ class TransactionItem(models.Model):
     item = models.ForeignKey(Item, on_delete=models.PROTECT)
     batch = models.ForeignKey('items.Batch', on_delete=models.PROTECT, null=True, blank=True,
                               help_text="Optional batch tracking")
+
+    # This is the quantity of the item being purchased or sold
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
-    rate = models.DecimalField(max_digits=10, decimal_places=2, help_text="Price per unit")
-    discount = models.DecimalField(max_digits=10, decimal_places=2,
-                                   default=0, help_text="Discount amount")
+
+    # This is the txn_item_price of the item being purchased or sold
+    txn_item_price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Price per unit")
+
+    # This is the txn_item_discount amount on the item being purchased or sold
+    txn_item_discount = models.DecimalField(max_digits=10, decimal_places=2,
+                                            default=0, help_text="Discount amount")
+
+    # This is the amount of the item being purchased or sold
     amount = models.DecimalField(max_digits=10, decimal_places=2,
                                  help_text="(Quantity × Rate) - Discount")
 
     class Meta:
+        db_table = 'txn_line_items'
         ordering = ['id']
 
     def __str__(self):
@@ -93,67 +110,7 @@ class TransactionItem(models.Model):
         return f"{self.item.name}{batch_info} - {self.quantity} {self.item.unit}"
 
     def save(self, *args, **kwargs):
-        """Calculate amount and update stock (item-level and batch-level)"""
-        # Calculate amount
-        self.amount = (self.quantity * self.rate) - self.discount
-
-        # Check if this is an update or new record
-        is_new = self.pk is None
-        old_quantity = 0
-        old_batch = None
-
-        if not is_new:
-            # Get old values before update
-            old_item = TransactionItem.objects.get(pk=self.pk)
-            old_quantity = old_item.quantity
-            old_batch = old_item.batch
-
+        """Calculate line item amount"""
+        self.amount = (self.quantity * self.txn_item_price) - self.txn_item_discount
         super().save(*args, **kwargs)
 
-        # Update stock after saving
-        self._update_stock(is_new, old_quantity, old_batch)
-
-    def _update_stock(self, is_new, old_quantity=0, old_batch=None):
-        """Update item and batch stock levels based on transaction type"""
-        quantity_change = self.quantity if is_new else (self.quantity - old_quantity)
-        logger.info(f"Updating stock for {self.item.name}: {quantity_change}")
-        # Determine stock change based on transaction type
-        if self.transaction.transaction_type == 'PURCHASE':
-            stock_change = quantity_change  # Increase stock
-        else:  # SALE
-            stock_change = -quantity_change  # Decrease stock
-
-        # Update batch stock if batch is specified
-        if self.batch:
-            # Revert old batch stock if batch changed
-            if old_batch and old_batch != self.batch and not is_new:
-                old_stock_change = -old_quantity if self.transaction.transaction_type == 'PURCHASE' else old_quantity
-                old_batch.current_stock += old_stock_change
-                old_batch.save(update_fields=['current_stock'])
-
-            # Update new batch stock
-            self.batch.current_stock += stock_change
-            self.batch.save(update_fields=['current_stock'])
-
-        # Always update item-level stock (for unbatched tracking)
-        self.item.current_stock += stock_change
-        self.item.save(update_fields=['current_stock'])
-
-    def delete(self, *args, **kwargs):
-        """Reverse stock changes when item is deleted"""
-        # Reverse stock change
-        if self.transaction.transaction_type == 'PURCHASE':
-            stock_change = -self.quantity  # Reverse increase
-        else:  # SALE
-            stock_change = self.quantity  # Reverse decrease
-
-        # Update batch stock if applicable
-        if self.batch:
-            self.batch.current_stock += stock_change
-            self.batch.save(update_fields=['current_stock'])
-
-        # Update item stock
-        self.item.current_stock += stock_change
-        self.item.save(update_fields=['current_stock'])
-
-        super().delete(*args, **kwargs)

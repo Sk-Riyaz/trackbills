@@ -32,13 +32,13 @@ class Item(models.Model):
 
     # Pricing
     purchase_price = models.DecimalField(
-        max_digits=10, decimal_places=2, blank=True, null=True, default=0, help_text="Default purchase rate")
+        max_digits=10, decimal_places=2, blank=True, null=True, default=0, help_text="Default purchase txn_item_price")
     sale_price = models.DecimalField(max_digits=10, decimal_places=2,
-                                     blank=True, null=True, default=0, help_text="Default sale rate")
+                                     blank=True, null=True, default=0, help_text="Default sale txn_item_price")
     sale_discount_percentage = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0, help_text="Default discount")
+        max_digits=10, decimal_places=2, default=0, help_text="Default txn_item_discount")
     sale_discount_amount = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0, help_text="Default discount")
+        max_digits=10, decimal_places=2, default=0, help_text="Default txn_item_discount")
 
     is_manufacturing = models.BooleanField(
         default=False, help_text="Is this item a manufacturing item?")
@@ -104,22 +104,11 @@ class Item(models.Model):
 class Batch(models.Model):
     """Model for Item batches - optional batch tracking per Item"""
 
-    items = models.ManyToManyField(Item, related_name='batches', blank=True)
+    items = models.ManyToManyField(Item, through='ItemBatch', related_name='batches', blank=True)
     batch_number = models.CharField(max_length=50, unique=True)
     manufacturing_date = models.DateField(blank=True, null=True)
     expiry_date = models.DateField(blank=True, null=True)
-    current_stock = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0,
-        help_text="Auto-updated on transactions"
-    )
-    opening_stock = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0,
-        help_text="Opening stock for the batch"
-    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -136,3 +125,43 @@ class Batch(models.Model):
         if not self.expiry_date:
             return False
         return self.expiry_date < timezone.now().date()
+
+
+class ItemBatch(models.Model):
+    """Mapping between Item and Batch with specific stock and price"""
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name='item_batches')
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name='item_batches')
+
+    purchase_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Purchase price for this specific batch"
+    )
+    current_stock = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Current stock of this item in this batch"
+    )
+    opening_stock = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Opening stock for the item in this batch"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'item_batches'
+        unique_together = ('item', 'batch')
+        verbose_name_plural = "Item Batch Mappings"
+
+    def __str__(self):
+        return f"{self.item.name} - {self.batch.batch_number}"
+
+    def is_expired(self):
+        """Check if batch is expired"""
+        return self.batch.is_expired()
