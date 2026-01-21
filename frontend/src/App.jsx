@@ -10,6 +10,7 @@ import TransactionList from './components/transactions/TransactionList.jsx';
 import TransactionDetail from './components/transactions/TransactionDetail.jsx';
 import TransactionForm from './components/transactions/TransactionForm.jsx';
 import MasterData from './components/MasterData';
+import ComponentShowcase from './components/ui/ComponentShowcase.jsx';
 import './App.css';
 
 function App() {
@@ -54,9 +55,16 @@ function AppContent() {
                 <h3>Master Data</h3>
                 <p>Categories & Units</p>
               </div>
+              <div className="stat-card" onClick={() => navigate('/ui-showcase')} style={{ border: '2px solid #3b82f6' }}>
+                <span className="stat-icon">🎨</span>
+                <h3>UI Components</h3>
+                <p>View component library</p>
+              </div>
             </div>
           </div>
         } />
+
+        <Route path="/ui-showcase" element={<ComponentShowcase />} />
 
         <Route path="/parties" element={<PartyList />} />
         <Route path="/parties/new" element={<PartyForm />} />
