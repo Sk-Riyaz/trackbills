@@ -35,6 +35,7 @@ function TransactionForm() {
     const [errors, setErrors] = useState({});
     const [submitError, setSubmitError] = useState('');
     const [activeBatchItemIndex, setActiveBatchItemIndex] = useState(null); // Which item is being "split"
+    const [autofillPaid, setAutofillPaid] = useState(false); // Auto-fill paid amount from total
 
     const fetchBatchesForItem = async (itemId) => {
         if (!itemId) return;
@@ -182,6 +183,13 @@ function TransactionForm() {
         const itemsTotal = formData.items.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
         return itemsTotal + parseFloat(formData.shipping_charges || 0) - parseFloat(formData.txn_discount || 0);
     }, [formData.items, formData.shipping_charges, formData.txn_discount]);
+
+    // Auto-fill paid amount when checkbox is enabled
+    useEffect(() => {
+        if (autofillPaid) {
+            setFormData(prev => ({ ...prev, paid_amount: totalAmount }));
+        }
+    }, [autofillPaid, totalAmount]);
 
     const validate = () => {
         const newErrors = {};
@@ -425,8 +433,9 @@ function TransactionForm() {
                     </button>
                 </div>
 
+
                 <div className="form-summary">
-                    <div className="summary-details">
+                    <div className="summary-grid">
                         <div className="form-group">
                             <label>Shipping Charges</label>
                             <div className="input-with-symbol">
@@ -437,9 +446,11 @@ function TransactionForm() {
                                     value={formData.shipping_charges}
                                     onChange={handleChange}
                                     step="0.01"
+                                    min="0"
                                 />
                             </div>
                         </div>
+
                         <div className="form-group">
                             <label>Transaction Discount</label>
                             <div className="input-with-symbol">
@@ -450,29 +461,56 @@ function TransactionForm() {
                                     value={formData.txn_discount}
                                     onChange={handleChange}
                                     step="0.01"
+                                    min="0"
                                 />
                             </div>
                         </div>
-                        <div className="form-group">
+
+                        <div className="summary-total-box">
+                            <div className="total-label">Total Amount</div>
+                            <div className="total-value">₹{totalAmount.toFixed(2)}</div>
+                        </div>
+
+                        <div className="form-group paid-amount-group">
                             <label>
                                 {formData.transaction_type === 'PURCHASE' ? 'Amount Paid' : 'Amount Received'}
                             </label>
-                            <div className="input-with-symbol">
-                                <span>₹</span>
-                                <input
-                                    type="number"
-                                    name="paid_amount"
-                                    value={formData.paid_amount}
-                                    onChange={handleChange}
-                                    step="0.01"
-                                />
+                            <div className="paid-amount-wrapper">
+                                <div className="input-with-symbol">
+                                    <span>₹</span>
+                                    <input
+                                        type="number"
+                                        name="paid_amount"
+                                        value={formData.paid_amount}
+                                        onChange={(e) => {
+                                            handleChange(e);
+                                            // Uncheck autofill if user manually edits
+                                            if (autofillPaid) setAutofillPaid(false);
+                                        }}
+                                        step="0.01"
+                                        min="0"
+                                    />
+                                </div>
+                                <label className="checkbox-label">
+                                    <input
+                                        type="checkbox"
+                                        checked={autofillPaid}
+                                        onChange={(e) => setAutofillPaid(e.target.checked)}
+                                    />
+                                    <span>Use full amount</span>
+                                </label>
                             </div>
                         </div>
-                    </div>
 
-                    <div className="summary-row total">
-                        <span>Total Amount:</span>
-                        <span>₹{totalAmount.toFixed(2)}</span>
+                        <div className="balance-display">
+                            <span className="balance-label">Balance Due:</span>
+                            <span className={`balance-value ${(totalAmount - formData.paid_amount) > 0 ? 'pending' : 'settled'}`}>
+                                ₹{Math.abs(totalAmount - formData.paid_amount).toFixed(2)}
+                                {(totalAmount - formData.paid_amount) > 0 && <span className="balance-tag">Pending</span>}
+                                {(totalAmount - formData.paid_amount) === 0 && <span className="balance-tag settled">Paid</span>}
+                                {(totalAmount - formData.paid_amount) < 0 && <span className="balance-tag excess">Excess</span>}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
