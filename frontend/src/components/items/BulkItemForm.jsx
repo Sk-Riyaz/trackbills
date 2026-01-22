@@ -3,7 +3,43 @@ import { useNavigate } from 'react-router-dom';
 import itemService from '../../services/itemService.js';
 import unitService from '../../services/unitService.js';
 import categoryService from '../../services/categoryService.js';
-import './BulkItemForm.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import TextField from '@mui/material/TextField';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Paper from '@mui/material/Paper';
+import TableContainer from '@mui/material/TableContainer';
+import Table from '@mui/material/Table';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableBody from '@mui/material/TableBody';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormGroup from '@mui/material/FormGroup';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+
+// Icons
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import SearchIcon from '@mui/icons-material/Search';
+import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
+import CloseIcon from '@mui/icons-material/Close';
+import DoneIcon from '@mui/icons-material/Done';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
+
+// Removed import './BulkItemForm.css';
 
 function BulkItemForm() {
     const navigate = useNavigate();
@@ -248,330 +284,356 @@ function BulkItemForm() {
     };
 
     return (
-        <div className="bulk-item-form-container">
-            <div className="form-header">
-                <h1>📦 Bulk Create/Update Items</h1>
-                <p className="form-subtitle">Add or update multiple inventory items at once</p>
-            </div>
+        <Box sx={{ p: 3 }}>
+            <Typography variant="h4" component="h1" gutterBottom>
+                📦 Bulk Create/Update Items
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                Add or update multiple inventory items at once
+            </Typography>
 
             {submitError && (
-                <div className="alert alert-error">
+                <Alert severity="error" sx={{ mb: 2 }}>
                     <strong>Error:</strong> {submitError}
-                </div>
+                </Alert>
             )}
 
             {results && (
-                <div className="alert alert-info">
+                <Alert severity={results.failed === 0 ? 'success' : results.created + results.updated > 0 ? 'warning' : 'error'} sx={{ mb: 2 }}>
                     <strong>Results:</strong> Created: {results.created}, Updated: {results.updated}, Failed: {results.failed}
                     {results.failed > 0 && (
-                        <div className="error-details">
+                        <Box component="ul" sx={{ mt: 1, pl: 2 }}>
                             {results.results.filter(r => r.status === 'error').map((r, idx) => (
-                                <div key={idx}>Row {r.index + 1}: {JSON.stringify(r.errors)}</div>
+                                <Typography component="li" variant="body2" key={idx}>Row {r.index + 1}: {JSON.stringify(r.errors)}</Typography>
                             ))}
-                        </div>
+                        </Box>
                     )}
-                </div>
+                </Alert>
             )}
 
             {/* Load Existing Items Section */}
             {showLoadSection && (
-                <div className="load-items-section">
-                    <div className="section-header-small">
-                        <h3>📂 Load Existing Items for Bulk Edit</h3>
-                        <button
-                            type="button"
-                            onClick={() => setShowLoadSection(false)}
-                            className="btn-link"
-                        >
+                <Paper elevation={2} sx={{ p: 3, mb: 4 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                        <Typography variant="h6">📂 Load Existing Items for Bulk Edit</Typography>
+                        <MuiButton onClick={() => setShowLoadSection(false)} variant="text" size="small">
                             Skip & Start Fresh
-                        </button>
-                    </div>
+                        </MuiButton>
+                    </Box>
 
-                    <div className="search-section">
-                        <div className="search-bar-inline">
-                            <input
-                                type="text"
-                                placeholder="Search items by name or code..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                onKeyPress={(e) => e.key === 'Enter' && handleSearchItems()}
-                                className="input-search"
-                            />
-                            <button
-                                type="button"
-                                onClick={handleSearchItems}
-                                className="btn btn-search"
-                                disabled={loadingItems}
-                            >
-                                {loadingItems ? 'Searching...' : '🔍 Search'}
-                            </button>
-                        </div>
+                    <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+                        <TextField
+                            fullWidth
+                            variant="outlined"
+                            size="small"
+                            placeholder="Search items by name or code..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onKeyPress={(e) => e.key === 'Enter' && handleSearchItems()}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon />
+                                    </InputAdornment>
+                                ),
+                            }}
+                        />
+                        <MuiButton
+                            type="button"
+                            onClick={handleSearchItems}
+                            variant="contained"
+                            color="primary"
+                            disabled={loadingItems}
+                            startIcon={loadingItems ? <CircularProgress size={20} color="inherit" /> : <SearchIcon />}
+                        >
+                            Search
+                        </MuiButton>
+                    </Box>
 
-                        {availableItems.length > 0 && (
-                            <div className="items-selection">
-                                <div className="selection-header">
-                                    <label className="checkbox-label">
-                                        <input
-                                            type="checkbox"
+                    {availableItems.length > 0 && (
+                        <Box sx={{ mt: 2 }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                                <FormControlLabel
+                                    control={
+                                        <Checkbox
                                             checked={selectedItemIds.length === availableItems.length && availableItems.length > 0}
                                             onChange={handleSelectAll}
                                         />
-                                        <span>Select All ({availableItems.length} items)</span>
-                                    </label>
-                                    <span className="selected-count">
-                                        {selectedItemIds.length} selected
-                                    </span>
-                                </div>
+                                    }
+                                    label={`Select All (${availableItems.length} items)`}
+                                />
+                                <Typography variant="subtitle2">{selectedItemIds.length} selected</Typography>
+                            </Box>
 
-                                <div className="items-grid">
-                                    {availableItems.map(item => (
-                                        <label key={item.id} className="item-card">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedItemIds.includes(item.id)}
-                                                onChange={() => handleItemSelect(item.id)}
-                                            />
-                                            <div className="item-info">
-                                                <div className="item-name">{item.name}</div>
-                                                {item.code && <div className="item-code">Code: {item.code}</div>}
-                                                <div className="item-meta">
-                                                    Stock: {item.current_stock || 0} | Price: ₹{item.sale_price || 0}
-                                                </div>
-                                            </div>
-                                        </label>
-                                    ))}
-                                </div>
-
-                                <div className="load-actions">
-                                    <button
-                                        type="button"
-                                        onClick={handleLoadSelected}
-                                        className="btn btn-primary"
-                                        disabled={selectedItemIds.length === 0 || loadingItems}
+                            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 2, maxHeight: 300, overflowY: 'auto', p: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+                                {availableItems.map(item => (
+                                    <Paper
+                                        key={item.id}
+                                        elevation={1}
+                                        sx={{
+                                            p: 2,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            cursor: 'pointer',
+                                            bgcolor: selectedItemIds.includes(item.id) ? 'primary.light' : 'background.paper',
+                                            '&:hover': { bgcolor: selectedItemIds.includes(item.id) ? 'primary.light' : 'action.hover' },
+                                        }}
+                                        onClick={() => handleItemSelect(item.id)}
                                     >
-                                        {loadingItems ? 'Loading...' : `✓ Load ${selectedItemIds.length} Item${selectedItemIds.length !== 1 ? 's' : ''}`}
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+                                        <Checkbox
+                                            checked={selectedItemIds.includes(item.id)}
+                                            onChange={() => handleItemSelect(item.id)}
+                                            sx={{ mr: 1 }}
+                                        />
+                                        <Box>
+                                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>{item.name}</Typography>
+                                            {item.code && <Typography variant="body2" color="text.secondary">Code: {item.code}</Typography>}
+                                            <Typography variant="body2" color="text.secondary">
+                                                Stock: {item.current_stock || 0} | Price: ₹{item.sale_price || 0}
+                                            </Typography>
+                                        </Box>
+                                    </Paper>
+                                ))}
+                            </Box>
+
+                            <Box sx={{ mt: 2, textAlign: 'right' }}>
+                                <MuiButton
+                                    type="button"
+                                    onClick={handleLoadSelected}
+                                    variant="contained"
+                                    color="primary"
+                                    disabled={selectedItemIds.length === 0 || loadingItems}
+                                    startIcon={loadingItems ? <CircularProgress size={20} color="inherit" /> : <DoneIcon />}
+                                >
+                                    Load {selectedItemIds.length} Item{selectedItemIds.length !== 1 ? 's' : ''}
+                                </MuiButton>
+                            </Box>
+                        </Box>
+                    )}
+                </Paper>
             )}
 
-            <form onSubmit={handleSubmit} className="bulk-form">
-
-                <div className="table-container">
-                    <table className="bulk-table">
-                        <thead>
-                            <tr>
-                                <th className="col-index">#</th>
-                                <th className="col-required">Name *</th>
-                                <th>Code</th>
-                                <th className="col-required">Unit *</th>
-                                <th>Categories</th>
-                                <th>Purchase Price</th>
-                                <th>Sale Price</th>
-                                <th>Discount %</th>
-                                <th>Opening Stock</th>
-                                <th>Min Stock</th>
-                                <th>Manufacturing</th>
-                                <th>Batch Tracking</th>
-                                <th className="col-actions">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+            <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3 }}>
+                <TableContainer sx={{ mb: 2 }}>
+                    <Table size="small">
+                        <TableHead>
+                            <TableRow>
+                                <TableCell sx={{ width: '3%' }}>#</TableCell>
+                                <TableCell sx={{ width: '15%' }}>Name *</TableCell>
+                                <TableCell sx={{ width: '10%' }}>Code</TableCell>
+                                <TableCell sx={{ width: '10%' }}>Unit *</TableCell>
+                                <TableCell sx={{ width: '15%' }}>Categories</TableCell>
+                                <TableCell sx={{ width: '10%' }}>Purchase Price</TableCell>
+                                <TableCell sx={{ width: '10%' }}>Sale Price</TableCell>
+                                <TableCell sx={{ width: '7%' }}>Discount %</TableCell>
+                                <TableCell sx={{ width: '10%' }}>Opening Stock</TableCell>
+                                <TableCell sx={{ width: '10%' }}>Min Stock</TableCell>
+                                <TableCell sx={{ width: '5%' }}>Mfg</TableCell>
+                                <TableCell sx={{ width: '5%' }}>Batch</TableCell>
+                                <TableCell sx={{ width: '8%' }}>Actions</TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
                             {items.map((item, index) => (
-                                <tr key={index}>
-                                    <td className="col-index">{index + 1}</td>
-
-                                    <td>
-                                        <input
-                                            type="text"
+                                <TableRow key={index}>
+                                    <TableCell>{index + 1}</TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             value={item.name}
                                             onChange={(e) => handleItemChange(index, 'name', e.target.value)}
                                             placeholder="Item name"
-                                            className="input-sm"
                                             required
                                         />
-                                    </td>
-
-                                    <td>
-                                        <input
-                                            type="text"
+                                    </TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             value={item.code}
                                             onChange={(e) => handleItemChange(index, 'code', e.target.value)}
                                             placeholder="SKU/Code"
-                                            className="input-sm"
                                         />
-                                    </td>
-
-                                    <td>
-                                        <select
-                                            value={item.unit}
-                                            onChange={(e) => handleItemChange(index, 'unit', e.target.value)}
-                                            className="select-sm"
-                                            required
-                                        >
-                                            <option value="">Select</option>
-                                            {units.map(unit => (
-                                                <option key={unit.id} value={unit.id}>
-                                                    {unit.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </td>
-
-                                    <td>
-                                        <div className="category-select">
-                                            <select
+                                    </TableCell>
+                                    <TableCell>
+                                        <FormControl fullWidth size="small">
+                                            <Select
+                                                value={item.unit}
+                                                onChange={(e) => handleItemChange(index, 'unit', e.target.value)}
+                                                displayEmpty
+                                            >
+                                                <MenuItem value="">Select</MenuItem>
+                                                {units.map(unit => (
+                                                    <MenuItem key={unit.id} value={unit.id}>
+                                                        {unit.name}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </FormControl>
+                                    </TableCell>
+                                    <TableCell>
+                                        <FormControl fullWidth size="small">
+                                            <Select
                                                 multiple
                                                 value={item.categories}
                                                 onChange={(e) => {
-                                                    const selected = Array.from(e.target.selectedOptions, option => parseInt(option.value));
+                                                    const selected = Array.from(e.target.value, val => parseInt(val));
                                                     handleItemChange(index, 'categories', selected);
                                                 }}
-                                                className="select-sm select-multiple"
-                                                size="1"
+                                                renderValue={(selected) => (
+                                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                                        {selected.map((value) => {
+                                                            const category = categories.find(cat => cat.id === value);
+                                                            return (
+                                                                <Chip key={value} label={category ? category.name : value} size="small" />
+                                                            );
+                                                        })}
+                                                    </Box>
+                                                )}
+                                                displayEmpty
                                             >
+                                                <MenuItem disabled value=""><em>Select Categories</em></MenuItem>
                                                 {categories.map(cat => (
-                                                    <option key={cat.id} value={cat.id}>
-                                                        {cat.name}
-                                                    </option>
+                                                    <MenuItem key={cat.id} value={cat.id}>
+                                                        <Checkbox checked={item.categories.includes(cat.id)} />
+                                                        <ListItemText primary={cat.name} />
+                                                    </MenuItem>
                                                 ))}
-                                            </select>
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        <input
+                                            </Select>
+                                        </FormControl>
+                                    </TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             type="number"
                                             value={item.purchase_price}
                                             onChange={(e) => handleItemChange(index, 'purchase_price', e.target.value)}
-                                            className="input-sm input-number"
-                                            step="0.01"
-                                            min="0"
+                                            inputProps={{ step: "0.01", min: "0" }}
                                         />
-                                    </td>
-
-                                    <td>
-                                        <input
+                                    </TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             type="number"
                                             value={item.sale_price}
                                             onChange={(e) => handleItemChange(index, 'sale_price', e.target.value)}
-                                            className="input-sm input-number"
-                                            step="0.01"
-                                            min="0"
+                                            inputProps={{ step: "0.01", min: "0" }}
                                         />
-                                    </td>
-
-                                    <td>
-                                        <input
+                                    </TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             type="number"
                                             value={item.sale_discount_percentage}
                                             onChange={(e) => handleItemChange(index, 'sale_discount_percentage', e.target.value)}
-                                            className="input-sm input-number"
-                                            step="0.01"
-                                            min="0"
-                                            max="100"
+                                            inputProps={{ step: "0.01", min: "0", max: "100" }}
                                         />
-                                    </td>
-
-                                    <td>
-                                        <input
+                                    </TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             type="number"
                                             value={item.opening_stock}
                                             onChange={(e) => handleItemChange(index, 'opening_stock', e.target.value)}
-                                            className="input-sm input-number"
-                                            step="0.01"
-                                            min="0"
+                                            inputProps={{ step: "0.01", min: "0" }}
                                         />
-                                    </td>
-
-                                    <td>
-                                        <input
+                                    </TableCell>
+                                    <TableCell>
+                                        <TextField
+                                            fullWidth
+                                            variant="outlined"
+                                            size="small"
                                             type="number"
                                             value={item.min_stock_qty}
                                             onChange={(e) => handleItemChange(index, 'min_stock_qty', e.target.value)}
-                                            className="input-sm input-number"
-                                            step="0.01"
-                                            min="0"
+                                            inputProps={{ step: "0.01", min: "0" }}
                                         />
-                                    </td>
-
-                                    <td className="col-checkbox">
-                                        <input
-                                            type="checkbox"
+                                    </TableCell>
+                                    <TableCell align="center">
+                                        <Checkbox
                                             checked={item.is_manufacturing}
                                             onChange={(e) => handleItemChange(index, 'is_manufacturing', e.target.checked)}
                                         />
-                                    </td>
-
-                                    <td className="col-checkbox">
-                                        <input
-                                            type="checkbox"
+                                    </TableCell>
+                                    <TableCell align="center">
+                                        <Checkbox
                                             checked={item.is_batch_tracking}
                                             onChange={(e) => handleItemChange(index, 'is_batch_tracking', e.target.checked)}
                                         />
-                                    </td>
-
-                                    <td className="col-actions">
-                                        <button
-                                            type="button"
-                                            onClick={() => duplicateItem(index)}
-                                            className="btn-icon"
-                                            title="Duplicate"
-                                        >
-                                            📋
-                                        </button>
-                                        <button
-                                            type="button"
+                                    </TableCell>
+                                    <TableCell>
+                                        <IconButton onClick={() => duplicateItem(index)} color="primary" size="small" title="Duplicate">
+                                            <ContentCopyIcon fontSize="small" />
+                                        </IconButton>
+                                        <IconButton
                                             onClick={() => removeItem(index)}
-                                            className="btn-icon btn-danger"
+                                            color="error"
+                                            size="small"
                                             title="Remove"
                                             disabled={items.length === 1}
                                         >
-                                            ✕
-                                        </button>
-                                    </td>
-                                </tr>
+                                            <DeleteIcon fontSize="small" />
+                                        </IconButton>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
-                <div className="table-actions">
-                    <button type="button" onClick={addItem} className="btn btn-secondary">
-                        ➕ Add Row
-                    </button>
-                    {!showLoadSection && (
-                        <button type="button" onClick={() => setShowLoadSection(true)} className="btn btn-secondary">
-                            📂 Load Items
-                        </button>
-                    )}
-                    <button type="button" onClick={handleClear} className="btn btn-secondary">
-                        🗑️ Clear All
-                    </button>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableContainer>
 
-                <div className="form-actions">
-                    <button
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                    <MuiButton type="button" onClick={addItem} variant="outlined" startIcon={<AddIcon />}>
+                        Add Row
+                    </MuiButton>
+                    {!showLoadSection && (
+                        <MuiButton type="button" onClick={() => setShowLoadSection(true)} variant="outlined" startIcon={<FolderOpenIcon />}>
+                            Load Items
+                        </MuiButton>
+                    )}
+                    <MuiButton type="button" onClick={handleClear} variant="outlined" color="error" startIcon={<DeleteIcon />}>
+                        Clear All
+                    </MuiButton>
+                </Box>
+
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 3 }}>
+                    <MuiButton
                         type="button"
                         onClick={() => navigate('/items')}
-                        className="btn btn-secondary"
+                        variant="outlined"
+                        color="secondary"
                         disabled={loading}
+                        startIcon={<CancelIcon />}
                     >
                         Cancel
-                    </button>
-                    <button
+                    </MuiButton>
+                    <MuiButton
                         type="submit"
-                        className="btn btn-primary"
+                        variant="contained"
+                        color="primary"
                         disabled={loading}
+                        startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <DoneIcon />}
                     >
                         {loading ? 'Processing...' : `Save ${items.length} Item${items.length > 1 ? 's' : ''}`}
-                    </button>
-                </div>
-            </form>
-        </div>
+                    </MuiButton>
+                </Box>
+            </Paper>
+        </Box>
     );
 }
+
+BulkItemForm.propTypes = {
+    // No explicit props, as it's a page component, but keep for consistency if it were to receive props.
+};
 
 export default BulkItemForm;

@@ -11,7 +11,20 @@ import TransactionDetail from './components/transactions/TransactionDetail.jsx';
 import TransactionForm from './components/transactions/TransactionForm.jsx';
 import MasterData from './components/MasterData';
 import ComponentShowcase from './components/ui/ComponentShowcase.jsx';
-import './App.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Paper from '@mui/material/Paper';
+
+// Icons
+import PeopleIcon from '@mui/icons-material/People';
+import InventoryIcon from '@mui/icons-material/Inventory';
+import BookIcon from '@mui/icons-material/Book';
+import PaidIcon from '@mui/icons-material/Paid';
+import PaletteIcon from '@mui/icons-material/Palette';
+
+// Removed import './App.css';
 
 function App() {
   return (
@@ -27,42 +40,102 @@ function AppContent() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={
-          <div className="home-page">
-            <div className="home-hero">
-              <h1>Welcome to TrackBills</h1>
-              <p>Complete business management solution for inventory, parties, and transactions</p>
-            </div>
+        <Route
+          index
+          element={
+            <Box sx={{ p: 3 }}>
+              <Box sx={{ textAlign: 'center', my: 4 }}>
+                <Typography variant="h3" component="h1" gutterBottom>
+                  Welcome to TrackBills
+                </Typography>
+                <Typography variant="h6" color="text.secondary">
+                  Complete business management solution for inventory, parties, and transactions
+                </Typography>
+              </Box>
 
-            <div className="home-stats">
-              <div className="stat-card" onClick={() => navigate('/parties')}>
-                <span className="stat-icon">👥</span>
-                <h3>Parties</h3>
-                <p>Manage customers & suppliers</p>
-              </div>
-              <div className="stat-card" onClick={() => navigate('/items')}>
-                <span className="stat-icon">📦</span>
-                <h3>Items</h3>
-                <p>Track inventory & stock</p>
-              </div>
-              <div className="stat-card" onClick={() => navigate('/transactions')}>
-                <span className="stat-icon">💰</span>
-                <h3>Transactions</h3>
-                <p>Record sales & purchases</p>
-              </div>
-              <div className="stat-card" onClick={() => navigate('/master-data')}>
-                <span className="stat-icon">📚</span>
-                <h3>Master Data</h3>
-                <p>Categories & Units</p>
-              </div>
-              <div className="stat-card" onClick={() => navigate('/ui-showcase')} style={{ border: '2px solid #3b82f6' }}>
-                <span className="stat-icon">🎨</span>
-                <h3>UI Components</h3>
-                <p>View component library</p>
-              </div>
-            </div>
-          </div>
-        } />
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: 3,
+                  mt: 4,
+                }}
+              >
+                <Paper
+                  elevation={3}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'action.hover' },
+                  }}
+                  onClick={() => navigate('/parties')}
+                >
+                  <PeopleIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h6" gutterBottom>Parties</Typography>
+                  <Typography variant="body2" color="text.secondary">Manage customers & suppliers</Typography>
+                </Paper>
+                <Paper
+                  elevation={3}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'action.hover' },
+                  }}
+                  onClick={() => navigate('/items')}
+                >
+                  <InventoryIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h6" gutterBottom>Items</Typography>
+                  <Typography variant="body2" color="text.secondary">Track inventory & stock</Typography>
+                </Paper>
+                <Paper
+                  elevation={3}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'action.hover' },
+                  }}
+                  onClick={() => navigate('/transactions')}
+                >
+                  <PaidIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h6" gutterBottom>Transactions</Typography>
+                  <Typography variant="body2" color="text.secondary">Record sales & purchases</Typography>
+                </Paper>
+                <Paper
+                  elevation={3}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'action.hover' },
+                  }}
+                  onClick={() => navigate('/master-data')}
+                >
+                  <BookIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h6" gutterBottom>Master Data</Typography>
+                  <Typography variant="body2" color="text.secondary">Categories & Units</Typography>
+                </Paper>
+                <Paper
+                  elevation={3}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'action.hover' },
+                    border: '2px solid', borderColor: 'primary.main' // Custom border for UI showcase
+                  }}
+                  onClick={() => navigate('/ui-showcase')}
+                >
+                  <PaletteIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h6" gutterBottom>UI Components</Typography>
+                  <Typography variant="body2" color="text.secondary">View component library</Typography>
+                </Paper>
+              </Box>
+            </Box>
+          }
+        />
 
         <Route path="/ui-showcase" element={<ComponentShowcase />} />
 

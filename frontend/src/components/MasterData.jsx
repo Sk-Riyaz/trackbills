@@ -2,7 +2,34 @@ import { useState, useEffect } from 'react';
 import categoryService from '../services/categoryService';
 import unitService from '../services/unitService';
 import DeleteConfirmationModal from './commons/DeleteConfirmationModal.jsx';
-import './MasterData.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import TextField from '@mui/material/TextField';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Paper from '@mui/material/Paper';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import IconButton from '@mui/material/IconButton';
+import Divider from '@mui/material/Divider';
+
+// Icons
+import CategoryIcon from '@mui/icons-material/Category';
+import StraightenIcon from '@mui/icons-material/Straighten';
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import SaveIcon from '@mui/icons-material/Save';
+import CancelIcon from '@mui/icons-material/Cancel';
+
+// Removed import './MasterData.css';
 
 function MasterData() {
     // Categories state
@@ -130,168 +157,198 @@ function MasterData() {
 
     if (loading) {
         return (
-            <div className="loading-container">
-                <div className="spinner"></div>
-                <p>Loading master data...</p>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}>
+                <CircularProgress />
+                <Typography variant="h6" sx={{ ml: 2 }}>Loading master data...</Typography>
+            </Box>
         );
     }
 
     return (
-        <div className="master-data-container">
-            <div className="master-header">
-                <h1>📚 Master Data Management</h1>
-                <p className="master-subtitle">Manage categories and units for your items</p>
-            </div>
+        <Box sx={{ p: 3 }}>
+            <Typography variant="h4" component="h1" gutterBottom>
+                📚 Master Data Management
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+                Manage categories and units for your items
+            </Typography>
 
-            <div className="master-grid">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 4 }}>
                 {/* Categories Section */}
-                <div className="master-section">
-                    <div className="section-card">
-                        <h2 className="card-title">🏷️ Categories</h2>
+                <Paper elevation={2} sx={{ p: 3 }}>
+                    <Typography variant="h5" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <CategoryIcon /> Categories
+                    </Typography>
+                    <Divider sx={{ my: 2 }} />
 
-                        <form onSubmit={handleCategorySubmit} className="master-form">
-                            <div className="form-group">
-                                <input
-                                    type="text"
-                                    value={categoryName}
-                                    onChange={(e) => setCategoryName(e.target.value)}
-                                    placeholder="Category name"
-                                    className="form-input"
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <textarea
-                                    value={categoryDescription}
-                                    onChange={(e) => setCategoryDescription(e.target.value)}
-                                    placeholder="Description (optional)"
-                                    className="form-textarea"
-                                    rows="2"
-                                />
-                            </div>
-                            <div className="form-actions">
-                                {editingCategory && (
-                                    <button type="button" onClick={handleCancelCategoryEdit} className="btn btn-cancel">
-                                        Cancel
-                                    </button>
-                                )}
-                                <button type="submit" className="btn btn-primary">
-                                    {editingCategory ? '💾 Update' : '➕ Add Category'}
-                                </button>
-                            </div>
-                        </form>
-
-                        <div className="items-list">
-                            {categories.length === 0 ? (
-                                <p className="empty-message">No categories yet. Add one above!</p>
-                            ) : (
-                                categories.map((category) => (
-                                    <div key={category.id} className="item-card">
-                                        <div className="item-info">
-                                            <h4 className="item-name">{category.name}</h4>
-                                            {category.description && (
-                                                <p className="item-description">{category.description}</p>
-                                            )}
-                                        </div>
-                                        <div className="item-actions">
-                                            <button onClick={() => handleEditCategory(category)} className="btn-icon-action btn-edit">
-                                                ✏️
-                                            </button>
-                                            <button onClick={() => handleDeleteClick(category, 'category')} className="btn-icon-action btn-delete">
-                                                🗑️
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))
+                    <Box component="form" onSubmit={handleCategorySubmit} sx={{ mb: 3 }}>
+                        <TextField
+                            fullWidth
+                            label="Category name"
+                            value={categoryName}
+                            onChange={(e) => setCategoryName(e.target.value)}
+                            placeholder="Enter category name"
+                            required
+                            sx={{ mb: 2 }}
+                        />
+                        <TextField
+                            fullWidth
+                            label="Description (optional)"
+                            value={categoryDescription}
+                            onChange={(e) => setCategoryDescription(e.target.value)}
+                            placeholder="Category description (optional)"
+                            multiline
+                            rows={2}
+                            sx={{ mb: 2 }}
+                        />
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                            {editingCategory && (
+                                <MuiButton type="button" onClick={handleCancelCategoryEdit} variant="outlined" color="secondary">
+                                    Cancel
+                                </MuiButton>
                             )}
-                        </div>
+                            <MuiButton type="submit" variant="contained" color="primary" startIcon={editingCategory ? <SaveIcon /> : <AddIcon />}>
+                                {editingCategory ? 'Update' : 'Add Category'}
+                            </MuiButton>
+                        </Box>
+                    </Box>
 
-                        <div className="section-footer">
-                            Total: {categories.length} {categories.length === 1 ? 'category' : 'categories'}
-                        </div>
-                    </div>
-                </div>
+                    <Divider sx={{ my: 2 }} />
+
+                    <Box>
+                        <Typography variant="h6" gutterBottom>Existing Categories</Typography>
+                        {categories.length === 0 ? (
+                            <Typography variant="body2" color="text.secondary">No categories yet. Add one above!</Typography>
+                        ) : (
+                            <TableContainer>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell>Name</TableCell>
+                                            <TableCell>Description</TableCell>
+                                            <TableCell align="right">Actions</TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {categories.map((category) => (
+                                            <TableRow key={category.id}>
+                                                <TableCell>
+                                                    <Typography variant="body1" sx={{ fontWeight: 'bold' }}>{category.name}</Typography>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2" color="text.secondary">{category.description || '-'}</Typography>
+                                                </TableCell>
+                                                <TableCell align="right">
+                                                    <IconButton onClick={() => handleEditCategory(category)} color="info" size="small">
+                                                        <EditIcon fontSize="small" />
+                                                    </IconButton>
+                                                    <IconButton onClick={() => handleDeleteClick(category, 'category')} color="error" size="small">
+                                                        <DeleteIcon fontSize="small" />
+                                                    </IconButton>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        )}
+                    </Box>
+                </Paper>
 
                 {/* Units Section */}
-                <div className="master-section">
-                    <div className="section-card">
-                        <h2 className="card-title">📏 Units of Measure</h2>
+                <Paper elevation={2} sx={{ p: 3 }}>
+                    <Typography variant="h5" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <StraightenIcon /> Units of Measure
+                    </Typography>
+                    <Divider sx={{ my: 2 }} />
 
-                        <form onSubmit={handleUnitSubmit} className="master-form">
-                            <div className="form-group">
-                                <input
-                                    type="text"
-                                    value={unitName}
-                                    onChange={(e) => setUnitName(e.target.value)}
-                                    placeholder="Unit name (e.g., Kilogram)"
-                                    className="form-input"
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <input
-                                    type="text"
-                                    value={unitShortName}
-                                    onChange={(e) => setUnitShortName(e.target.value)}
-                                    placeholder="Short name (e.g., kg)"
-                                    className="form-input"
-                                    maxLength="10"
-                                />
-                            </div>
-                            <div className="form-actions">
-                                {editingUnit && (
-                                    <button type="button" onClick={handleCancelUnitEdit} className="btn btn-cancel">
-                                        Cancel
-                                    </button>
-                                )}
-                                <button type="submit" className="btn btn-primary">
-                                    {editingUnit ? '💾 Update' : '➕ Add Unit'}
-                                </button>
-                            </div>
-                        </form>
-
-                        <div className="items-list">
-                            {units.length === 0 ? (
-                                <p className="empty-message">No units yet. Add one above!</p>
-                            ) : (
-                                units.map((unit) => (
-                                    <div key={unit.id} className="item-card">
-                                        <div className="item-info">
-                                            <h4 className="item-name">
-                                                {unit.name}
-                                                {unit.short_name && <span className="unit-symbol">({unit.short_name})</span>}
-                                            </h4>
-                                        </div>
-                                        <div className="item-actions">
-                                            <button
-                                                onClick={() => handleEditUnit(unit)}
-                                                className="btn-icon-action btn-edit"
-                                                disabled={unit.is_editable === false}
-                                                title={unit.is_editable === false ? 'This unit cannot be edited' : 'Edit unit'}
-                                            >
-                                                ✏️
-                                            </button>
-                                            <button
-                                                onClick={() => handleDeleteClick(unit, 'unit')}
-                                                className="btn-icon-action btn-delete"
-                                                disabled={unit.is_deletable === false}
-                                                title={unit.is_deletable === false ? 'This unit cannot be deleted' : 'Delete unit'}
-                                            >
-                                                🗑️
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))
+                    <Box component="form" onSubmit={handleUnitSubmit} sx={{ mb: 3 }}>
+                        <TextField
+                            fullWidth
+                            label="Unit name"
+                            value={unitName}
+                            onChange={(e) => setUnitName(e.target.value)}
+                            placeholder="Unit name (e.g., Kilogram)"
+                            required
+                            sx={{ mb: 2 }}
+                        />
+                        <TextField
+                            fullWidth
+                            label="Short name (optional)"
+                            value={unitShortName}
+                            onChange={(e) => setUnitShortName(e.target.value)}
+                            placeholder="Short name (e.g., kg)"
+                            inputProps={{ maxLength: 10 }}
+                            sx={{ mb: 2 }}
+                        />
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                            {editingUnit && (
+                                <MuiButton type="button" onClick={handleCancelUnitEdit} variant="outlined" color="secondary">
+                                    Cancel
+                                </MuiButton>
                             )}
-                        </div>
+                            <MuiButton type="submit" variant="contained" color="primary" startIcon={editingUnit ? <SaveIcon /> : <AddIcon />}>
+                                {editingUnit ? 'Update' : 'Add Unit'}
+                            </MuiButton>
+                        </Box>
+                    </Box>
 
-                        <div className="section-footer">
-                            Total: {units.length} {units.length === 1 ? 'unit' : 'units'}
-                        </div>
-                    </div>
-                </div>
-            </div>
+                    <Divider sx={{ my: 2 }} />
+
+                    <Box>
+                        <Typography variant="h6" gutterBottom>Existing Units</Typography>
+                        {units.length === 0 ? (
+                            <Typography variant="body2" color="text.secondary">No units yet. Add one above!</Typography>
+                        ) : (
+                            <TableContainer>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell>Name</TableCell>
+                                            <TableCell>Short Name</TableCell>
+                                            <TableCell align="right">Actions</TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {units.map((unit) => (
+                                            <TableRow key={unit.id}>
+                                                <TableCell>
+                                                    <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                                                        {unit.name}
+                                                    </Typography>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2" color="text.secondary">{unit.short_name || '-'}</Typography>
+                                                </TableCell>
+                                                <TableCell align="right">
+                                                    <IconButton
+                                                        onClick={() => handleEditUnit(unit)}
+                                                        color="info"
+                                                        size="small"
+                                                        disabled={unit.is_editable === false}
+                                                        title={unit.is_editable === false ? 'This unit cannot be edited' : 'Edit unit'}
+                                                    >
+                                                        <EditIcon fontSize="small" />
+                                                    </IconButton>
+                                                    <IconButton
+                                                        onClick={() => handleDeleteClick(unit, 'unit')}
+                                                        color="error"
+                                                        size="small"
+                                                        disabled={unit.is_deletable === false}
+                                                        title={unit.is_deletable === false ? 'This unit cannot be deleted' : 'Delete unit'}
+                                                    >
+                                                        <DeleteIcon fontSize="small" />
+                                                    </IconButton>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        )}
+                    </Box>
+                </Paper>
+            </Box>
 
             {/* Delete Confirmation Modal */}
             <DeleteConfirmationModal
@@ -301,7 +358,7 @@ function MasterData() {
                 itemName={itemToDelete?.name}
                 itemType={deleteType}
             />
-        </div>
+        </Box>
     );
 }
 

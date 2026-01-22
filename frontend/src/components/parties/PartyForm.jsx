@@ -1,7 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import partyService from '../../services/partyService.js';
-import './PartyForm.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import TextField from '@mui/material/TextField';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Paper from '@mui/material/Paper';
+
+// Removed import './PartyForm.css';
 
 function PartyForm() {
     const navigate = useNavigate();
@@ -126,158 +136,137 @@ function PartyForm() {
 
     if (loading && isEdit) {
         return (
-            <div className="loading-container">
-                <div className="spinner"></div>
-                <p>Loading...</p>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}>
+                <CircularProgress />
+                <Typography variant="h6" sx={{ ml: 2 }}>Loading...</Typography>
+            </Box>
         );
     }
 
     return (
-        <div className="party-form-container">
-            <div className="form-header">
-                <h1>{isEdit ? 'Edit Party' : 'Add New Party'}</h1>
-            </div>
+        <Box sx={{ p: 3 }}>
+            <Typography variant="h4" component="h1" gutterBottom>{isEdit ? 'Edit Party' : 'Add New Party'}</Typography>
 
             {error && (
-                <div className="alert alert-error">
+                <Alert severity="error" sx={{ mb: 2 }}>
                     <strong>Error:</strong> {error}
-                </div>
+                </Alert>
             )}
 
-            <form onSubmit={handleSubmit} className="party-form">
-                <div className="form-grid">
-                    <div className="form-group">
-                        <label htmlFor="name">
-                            Name <span className="required">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="name"
-                            name="name"
-                            value={formData.name}
-                            onChange={handleChange}
-                            className={fieldErrors.name ? 'error' : ''}
-                            placeholder="Enter party name"
-                            required
-                        />
-                        {fieldErrors.name && (
-                            <span className="error-message">{fieldErrors.name}</span>
-                        )}
-                    </div>
+            <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3, mb: 3 }}>
+                    <TextField
+                        fullWidth
+                        label="Name" 
+                        id="name"
+                        name="name"
+                        value={formData.name}
+                        onChange={handleChange}
+                        error={!!fieldErrors.name}
+                        helperText={fieldErrors.name}
+                        placeholder="Enter party name"
+                        required
+                    />
 
-                    <div className="form-group">
-                        <label htmlFor="contact_no">Contact Number</label>
-                        <input
-                            type="text"
-                            id="contact_no"
-                            name="contact_no"
-                            value={formData.contact_no}
-                            onChange={handleChange}
-                            className={fieldErrors.contact_no ? 'error' : ''}
-                            placeholder="10-digit number"
-                            maxLength="10"
-                        />
-                        {fieldErrors.contact_no && (
-                            <span className="error-message">{fieldErrors.contact_no}</span>
-                        )}
-                    </div>
+                    <TextField
+                        fullWidth
+                        label="Contact Number"
+                        id="contact_no"
+                        name="contact_no"
+                        value={formData.contact_no}
+                        onChange={handleChange}
+                        error={!!fieldErrors.contact_no}
+                        helperText={fieldErrors.contact_no}
+                        placeholder="10-digit number"
+                        inputProps={{ maxLength: 10 }}
+                    />
 
-                    <div className="form-group">
-                        <label htmlFor="email">Email</label>
-                        <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            className={fieldErrors.email ? 'error' : ''}
-                            placeholder="email@example.com"
-                        />
-                        {fieldErrors.email && (
-                            <span className="error-message">{fieldErrors.email}</span>
-                        )}
-                    </div>
+                    <TextField
+                        fullWidth
+                        label="Email"
+                        type="email"
+                        id="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        error={!!fieldErrors.email}
+                        helperText={fieldErrors.email}
+                        placeholder="email@example.com"
+                    />
 
-                    <div className="form-group">
-                        <label htmlFor="gstin">GSTIN</label>
-                        <input
-                            type="text"
-                            id="gstin"
-                            name="gstin"
-                            value={formData.gstin}
-                            onChange={handleChange}
-                            className={fieldErrors.gstin ? 'error' : ''}
-                            placeholder="15-character GSTIN"
-                            maxLength="15"
-                        />
-                        {fieldErrors.gstin && (
-                            <span className="error-message">{fieldErrors.gstin}</span>
-                        )}
-                    </div>
+                    <TextField
+                        fullWidth
+                        label="GSTIN"
+                        id="gstin"
+                        name="gstin"
+                        value={formData.gstin}
+                        onChange={handleChange}
+                        error={!!fieldErrors.gstin}
+                        helperText={fieldErrors.gstin}
+                        placeholder="15-character GSTIN"
+                        inputProps={{ maxLength: 15 }}
+                    />
 
-                    <div className="form-group full-width">
-                        <label htmlFor="address">Address</label>
-                        <textarea
-                            id="address"
-                            name="address"
-                            value={formData.address}
-                            onChange={handleChange}
-                            rows="3"
-                            placeholder="Enter full address"
-                        />
-                    </div>
+                    <TextField
+                        fullWidth
+                        label="Address"
+                        id="address"
+                        name="address"
+                        value={formData.address}
+                        onChange={handleChange}
+                        multiline
+                        rows={3}
+                        placeholder="Enter full address"
+                        sx={{ gridColumn: '1 / -1' }}
+                    />
 
-                    <div className="form-group">
-                        <label htmlFor="credit_limit">Credit Limit (₹)</label>
-                        <input
-                            type="number"
-                            id="credit_limit"
-                            name="credit_limit"
-                            value={formData.credit_limit}
-                            onChange={handleChange}
-                            step="0.01"
-                            min="0"
-                            placeholder="0.00"
-                        />
-                    </div>
+                    <TextField
+                        fullWidth
+                        label="Credit Limit (₹)"
+                        type="number"
+                        id="credit_limit"
+                        name="credit_limit"
+                        value={formData.credit_limit}
+                        onChange={handleChange}
+                        inputProps={{ step: "0.01", min: "0" }}
+                        placeholder="0.00"
+                    />
 
-                    <div className="form-group">
-                        <label htmlFor="opening_balance">Opening Balance (₹)</label>
-                        <input
-                            type="number"
-                            id="opening_balance"
-                            name="opening_balance"
-                            value={formData.opening_balance}
-                            onChange={handleChange}
-                            step="0.01"
-                            placeholder="0.00"
-                        />
-                        <small className="help-text">
-                            Positive = To Receive, Negative = To Pay
-                        </small>
-                    </div>
-                </div>
+                    <TextField
+                        fullWidth
+                        label="Opening Balance (₹)"
+                        type="number"
+                        id="opening_balance"
+                        name="opening_balance"
+                        value={formData.opening_balance}
+                        onChange={handleChange}
+                        inputProps={{ step: "0.01" }}
+                        placeholder="0.00"
+                        helperText="Positive = To Receive, Negative = To Pay"
+                    />
+                </Box>
 
-                <div className="form-actions">
-                    <button
+                <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
+                    <MuiButton
                         type="submit"
-                        className="btn btn-primary"
+                        variant="contained"
+                        color="primary"
                         disabled={loading}
                     >
-                        {loading ? 'Saving...' : (isEdit ? 'Update Party' : 'Create Party')}
-                    </button>
-                    <button
+                        {loading ? <CircularProgress size={24} color="inherit" /> : (isEdit ? 'Update Party' : 'Create Party')}
+                    </MuiButton>
+                    <MuiButton
                         type="button"
-                        className="btn btn-secondary"
+                        variant="outlined"
+                        color="secondary"
                         onClick={() => navigate('/parties')}
                         disabled={loading}
                     >
                         Cancel
-                    </button>
-                </div>
-            </form>
-        </div>
+                    </MuiButton>
+                </Box>
+            </Paper>
+        </Box>
     );
 }
 

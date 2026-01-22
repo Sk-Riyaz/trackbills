@@ -1,122 +1,64 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  min-height: 100vh;
-}
-
-html,
-body,
-#root {
-  height: 100%;
-  overflow: hidden;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
-
-/* ========== UTILITY CLASSES ========== */
-.text-center {
-  text-align: center;
-}
-
-.text-left {
-  text-align: left;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.mt-1 {
-  margin-top: 8px;
-}
-
-.mt-2 {
-  margin-top: 16px;
-}
-
-.mt-3 {
-  margin-top: 24px;
-}
-
-.mt-4 {
-  margin-top: 32px;
-}
-
-.mb-1 {
-  margin-bottom: 8px;
-}
-
-.mb-2 {
-  margin-bottom: 16px;
-}
-
-.mb-3 {
-  margin-bottom: 24px;
-}
-
-.mb-4 {
-  margin-bottom: 32px;
-}
-
-.p-1 {
-  padding: 8px;
-}
-
-.p-2 {
-  padding: 16px;
-}
-
-.p-3 {
-  padding: 24px;
-}
-
-.p-4 {
-  padding: 32px;
-}
-
-/* ========== SMOOTH SCROLLBAR ========== */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
-}
-
-/* ========== HIDE NUMBER INPUT SPINNERS ========== */
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type="number"] {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
+     1|@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+     2|
+     3|/* Basic resets - handled by MUI CssBaseline as well, but good to keep minimal here */
+     4|* {
+     5|  margin: 0;
+     6|  padding: 0;
+     7|  box-sizing: border-box;
+     8|}
+     9|
+    10|body {
+    11|  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    12|    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    13|    sans-serif;
+    14|  -webkit-font-smoothing: antialiased;
+    15|  -moz-osx-font-smoothing: grayscale;
+    16|  /* Removed global background gradient: background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); */
+    17|  /* min-height: 100vh; Managed by MUI Layout */
+    18|}
+    19|
+    20|html,
+    21|body,
+    22|#root {
+    23|  /* height: 100%; Removed to allow MUI layout flexibility */
+    24|  /* overflow: hidden; Removed to allow MUI layout flexibility */
+    25|}
+    26|
+    27|code {
+    28|  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    29|    monospace;
+    30|}
+    31|
+    32|/* Removed all custom utility classes like .text-center, .mt-1, etc. as MUI's sx prop is used */
+    33|
+    34|/* ========== SMOOTH SCROLLBAR (Kept) ========== */
+    35|::-webkit-scrollbar {
+    36|  width: 10px;
+    37|  height: 10px;
+    38|}
+    39|
+    40|::-webkit-scrollbar-track {
+    41|  background: rgba(0, 0, 0, 0.05);
+    42|  border-radius: 10px;
+    43|}
+    44|
+    45|::-webkit-scrollbar-thumb {
+    46|  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    47|  border-radius: 10px;
+    48|}
+    49|
+    50|::-webkit-scrollbar-thumb:hover {
+    51|  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    52|}
+    53|
+    54|/* ========== HIDE NUMBER INPUT SPINNERS (Kept) ========== */
+    55|input[type="number"]::-webkit-outer-spin-button,
+    56|input[type="number"]::-webkit-inner-spin-button {
+    57|  -webkit-appearance: none;
+    58|  margin: 0;
+    59|}
+    60|
+    61|input[type="number"] {
+    62|  -moz-appearance: textfield;
+    63|  appearance: textfield;
+    64|}

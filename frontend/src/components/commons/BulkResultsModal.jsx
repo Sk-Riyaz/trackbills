@@ -1,5 +1,24 @@
-import Modal from './Modal.jsx';
-import './BulkResultsModal.css';
+import Modal from '../ui/Modal.jsx'; // Using the MUI-wrapped Modal
+import PropTypes from 'prop-types';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Chip from '@mui/material/Chip';
+import Paper from '@mui/material/Paper';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+
+// Icons
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import DoneIcon from '@mui/icons-material/Done';
+
+// Removed import './BulkResultsModal.css';
 
 function BulkResultsModal({ isOpen, onClose, results }) {
     if (!results) return null;
@@ -10,9 +29,9 @@ function BulkResultsModal({ isOpen, onClose, results }) {
     const successRate = total > 0 ? Math.round((successCount / total) * 100) : 0;
 
     const getStatusIcon = () => {
-        if (failed === 0) return '🎉';
-        if (successCount > 0) return '✅';
-        return '❌';
+        if (failed === 0) return <CheckCircleOutlineIcon sx={{ fontSize: 40, color: 'success.main' }} />;
+        if (successCount > 0) return <InfoOutlinedIcon sx={{ fontSize: 40, color: 'info.main' }} />;
+        return <ErrorOutlineIcon sx={{ fontSize: 40, color: 'error.main' }} />;
     };
 
     const getStatusTitle = () => {
@@ -21,113 +40,99 @@ function BulkResultsModal({ isOpen, onClose, results }) {
         return 'Operation Failed';
     };
 
-    const getStatusClass = () => {
+    const getStatusSeverity = () => {
         if (failed === 0) return 'success';
-        if (successCount > 0) return 'partial';
+        if (successCount > 0) return 'info';
         return 'error';
     };
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Bulk Operation Results" size="medium">
-            <div className="bulk-results-content">
-                {/* Status Header */}
-                <div className={`results-header ${getStatusClass()}`}>
-                    <div className="status-icon">{getStatusIcon()}</div>
-                    <h3 className="status-title">{getStatusTitle()}</h3>
-                    <div className="success-rate">
-                        <div className="rate-circle">
-                            <svg viewBox="0 0 36 36" className="circular-chart">
-                                <path
-                                    className="circle-bg"
-                                    d="M18 2.0845
-                    a 15.9155 15.9155 0 0 1 0 31.831
-                    a 15.9155 15.9155 0 0 1 0 -31.831"
-                                />
-                                <path
-                                    className="circle"
-                                    strokeDasharray={`${successRate}, 100`}
-                                    d="M18 2.0845
-                    a 15.9155 15.9155 0 0 1 0 31.831
-                    a 15.9155 15.9155 0 0 1 0 -31.831"
-                                />
-                            </svg>
-                            <div className="rate-text">{successRate}%</div>
-                        </div>
-                    </div>
-                </div>
+            <DialogContent dividers>
+                <Box sx={{ textAlign: 'center', mb: 3 }}>
+                    <Box sx={{ mb: 2 }}>{getStatusIcon()}</Box>
+                    <Typography variant="h5" component="h3" gutterBottom>{getStatusTitle()}</Typography>
+                    <Typography variant="body2" color="text.secondary">Overall success rate: {successRate}%</Typography>
+                </Box>
 
                 {/* Statistics Cards */}
-                <div className="stats-grid">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 2, mb: 3 }}>
                     {created > 0 && (
-                        <div className="stat-card stat-created">
-                            <div className="stat-icon">✨</div>
-                            <div className="stat-number">{created}</div>
-                            <div className="stat-label">Created</div>
-                        </div>
+                        <Paper elevation={1} sx={{ p: 2, textAlign: 'center', bgcolor: 'success.light' }}>
+                            <Typography variant="h5" color="success.dark" sx={{ fontWeight: 'bold' }}>{created}</Typography>
+                            <Typography variant="subtitle2" color="success.dark">Created</Typography>
+                        </Paper>
                     )}
 
                     {updated > 0 && (
-                        <div className="stat-card stat-updated">
-                            <div className="stat-icon">🔄</div>
-                            <div className="stat-number">{updated}</div>
-                            <div className="stat-label">Updated</div>
-                        </div>
+                        <Paper elevation={1} sx={{ p: 2, textAlign: 'center', bgcolor: 'info.light' }}>
+                            <Typography variant="h5" color="info.dark" sx={{ fontWeight: 'bold' }}>{updated}</Typography>
+                            <Typography variant="subtitle2" color="info.dark">Updated</Typography>
+                        </Paper>
                     )}
 
                     {failed > 0 && (
-                        <div className="stat-card stat-failed">
-                            <div className="stat-icon">⚠️</div>
-                            <div className="stat-number">{failed}</div>
-                            <div className="stat-label">Failed</div>
-                        </div>
+                        <Paper elevation={1} sx={{ p: 2, textAlign: 'center', bgcolor: 'error.light' }}>
+                            <Typography variant="h5" color="error.dark" sx={{ fontWeight: 'bold' }}>{failed}</Typography>
+                            <Typography variant="subtitle2" color="error.dark">Failed</Typography>
+                        </Paper>
                     )}
-                </div>
+                </Box>
 
                 {/* Details */}
                 {details && details.length > 0 && (
-                    <div className="results-details">
-                        <h4 className="details-title">Detailed Results</h4>
-                        <div className="details-list">
-                            {details.map((item, index) => (
-                                <div key={index} className={`detail-item detail-${item.status}`}>
-                                    <div className="detail-header">
-                                        <span className="detail-status-icon">
-                                            {item.status === 'created' && '✨'}
-                                            {item.status === 'updated' && '🔄'}
-                                            {item.status === 'error' && '❌'}
-                                        </span>
-                                        <span className="detail-name">
-                                            {item.data?.name || `Party #${item.index + 1}`}
-                                        </span>
-                                        <span className={`detail-badge badge-${item.status}`}>
-                                            {item.status}
-                                        </span>
-                                    </div>
+                    <Box sx={{ maxHeight: 300, overflowY: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 1 }}>
+                        <Typography variant="h6" gutterBottom sx={{ px: 1, pt: 1 }}>Detailed Results</Typography>
+                        {details.map((item, index) => (
+                            <Alert
+                                key={index}
+                                severity={item.status === 'error' ? 'error' : 'success'}
+                                sx={{ mb: 1, display: 'flex', alignItems: 'center' }}
+                                icon={item.status === 'created' ? <CheckCircleOutlineIcon fontSize="inherit" /> : item.status === 'updated' ? <InfoOutlinedIcon fontSize="inherit" /> : <ErrorOutlineIcon fontSize="inherit" />}
+                            >
+                                <Box>
+                                    <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                                        {item.data?.name || `Party #${index + 1}`}
+                                        <Chip label={item.status} size="small" color={item.status === 'error' ? 'error' : 'success'} sx={{ ml: 1 }} />
+                                    </Typography>
                                     {item.errors && (
-                                        <div className="detail-errors">
+                                        <Box component="ul" sx={{ mt: 0.5, pl: 2 }}>
                                             {Object.entries(item.errors).map(([field, messages]) => (
-                                                <div key={field} className="error-line">
+                                                <Typography component="li" variant="body2" key={field}>
                                                     <strong>{field}:</strong> {Array.isArray(messages) ? messages.join(', ') : messages}
-                                                </div>
+                                                </Typography>
                                             ))}
-                                        </div>
+                                        </Box>
                                     )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                                </Box>
+                            </Alert>
+                        ))}
+                    </Box>
                 )}
-
-                {/* Actions */}
-                <div className="results-actions">
-                    <button onClick={onClose} className="btn btn-primary">
-                        <span className="btn-icon">✓</span>
-                        Got it!
-                    </button>
-                </div>
-            </div>
+            </DialogContent>
+            <DialogActions sx={{ justifyContent: 'flex-end', p: 2 }}>
+                <MuiButton onClick={onClose} variant="contained" color="primary" startIcon={<DoneIcon />}>
+                    Got it!
+                </MuiButton>
+            </DialogActions>
         </Modal>
     );
 }
+
+BulkResultsModal.propTypes = {
+    isOpen: PropTypes.bool.isRequired,
+    onClose: PropTypes.func.isRequired,
+    results: PropTypes.shape({
+        created: PropTypes.number,
+        updated: PropTypes.number,
+        failed: PropTypes.number,
+        results: PropTypes.arrayOf(PropTypes.shape({
+            status: PropTypes.oneOf(['created', 'updated', 'error']).isRequired,
+            data: PropTypes.object,
+            errors: PropTypes.object,
+            index: PropTypes.number,
+        }))
+    }),
+};
 
 export default BulkResultsModal;

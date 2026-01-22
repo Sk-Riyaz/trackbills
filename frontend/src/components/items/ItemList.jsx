@@ -1,8 +1,37 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import itemService from '../../services/itemService.js';
 import DeleteConfirmationModal from '../commons/DeleteConfirmationModal.jsx';
-import './ItemList.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import MuiButton from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Paper from '@mui/material/Paper';
+import TableContainer from '@mui/material/TableContainer';
+import Table from '@mui/material/Table';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableBody from '@mui/material/TableBody';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Chip from '@mui/material/Chip';
+import InputAdornment from '@mui/material/InputAdornment';
+
+// Icons
+import InventoryIcon from '@mui/icons-material/Inventory';
+import AddIcon from '@mui/icons-material/Add';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
+import DownloadIcon from '@mui/icons-material/Download';
+import SearchIcon from '@mui/icons-material/Search';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+
+// Removed import './ItemList.css';
 
 function ItemList() {
     const navigate = useNavigate();
@@ -71,159 +100,164 @@ function ItemList() {
         const stock = parseFloat(item.current_stock || 0);
         const minStock = parseFloat(item.min_stock_qty || 0);
 
-        if (stock <= 0) return { label: 'Out of Stock', className: 'stock-out' };
-        if (stock <= minStock) return { label: 'Low Stock', className: 'stock-low' };
-        return { label: 'In Stock', className: 'stock-ok' };
+        if (stock <= 0) return { label: 'Out of Stock', color: 'error' };
+        if (stock <= minStock) return { label: 'Low Stock', color: 'warning' };
+        return { label: 'In Stock', color: 'success' };
     };
 
     if (loading) {
         return (
-            <div className="loading-container">
-                <div className="spinner"></div>
-                <p>Loading items...</p>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}>
+                <CircularProgress />
+                <Typography variant="h6" sx={{ ml: 2 }}>Loading items...</Typography>
+            </Box>
         );
     }
 
     return (
-        <div className="item-list-container">
+        <Box sx={{ p: 3 }}>
             {/* Section Header with CRUD Buttons */}
-            <div className="section-header">
-                <div className="section-title">
-                    <h1>📦 Items</h1>
-                    <p className="section-subtitle">Manage your inventory items</p>
-                </div>
-                <div className="section-actions">
-                    <Link to="/items/new" className="btn btn-create">
-                        <span className="btn-icon">➕</span>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Box>
+                    <Typography variant="h4" component="h1" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <InventoryIcon fontSize="large" /> Items
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">Manage your inventory items</Typography>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                    <MuiButton component="a" href="/items/new" variant="contained" color="primary" startIcon={<AddIcon />}>
                         Add Item
-                    </Link>
-                    <Link to="/items/bulk" className="btn btn-secondary">
-                        <span className="btn-icon">📥</span>
+                    </MuiButton>
+                    <MuiButton component="a" href="/items/bulk" variant="outlined" color="secondary" startIcon={<UploadFileIcon />}>
                         Bulk Import
-                    </Link>
-                    <button className="btn btn-secondary">
-                        <span className="btn-icon">📤</span>
+                    </MuiButton>
+                    <MuiButton variant="outlined" color="secondary" startIcon={<DownloadIcon />}>
                         Export
-                    </button>
-                </div>
-            </div>
+                    </MuiButton>
+                </Box>
+            </Box>
 
-            <div className="search-bar">
-                <form onSubmit={handleSearch}>
-                    <input
-                        type="text"
-                        placeholder="Search by name or code..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="search-input"
-                    />
-                    <button type="submit" className="btn btn-search">Search</button>
-                    <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => {
-                            setSearchTerm('');
-                            fetchItems('');
-                        }}
-                    >
-                        Clear
-                    </button>
-                </form>
-            </div>
+            {/* Search Bar */}
+            <Box component="form" onSubmit={handleSearch} sx={{ display: 'flex', gap: 1, mb: 3 }}>
+                <TextField
+                    fullWidth
+                    variant="outlined"
+                    placeholder="Search by name or code..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon />
+                            </InputAdornment>
+                        ),
+                    }}
+                />
+                <MuiButton type="submit" variant="contained" color="primary">
+                    Search
+                </MuiButton>
+                <MuiButton
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={() => {
+                        setSearchTerm('');
+                        fetchItems('');
+                    }}
+                >
+                    Clear
+                </MuiButton>
+            </Box>
 
             {error && (
-                <div className="alert alert-error">
+                <Alert severity="error" sx={{ mb: 2 }}>
                     <strong>Error:</strong> {error}
-                </div>
+                </Alert>
             )}
 
             {items.length === 0 ? (
-                <div className="empty-state">
-                    <h3>No items found</h3>
-                    <p>Start by adding your first inventory item</p>
-                    <Link to="/items/new" className="btn btn-create">
-                        + Add Item
-                    </Link>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 200, color: 'text.secondary' }}>
+                    <Typography variant="h6">No items found</Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>Start by adding your first inventory item</Typography>
+                    <MuiButton component="a" href="/items/new" variant="contained" color="primary" sx={{ mt: 2 }}>
+                        <AddIcon sx={{ mr: 1 }} /> Add Item
+                    </MuiButton>
+                </Box>
             ) : (
-                <div className="item-table-container">
-                    <table className="item-table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Code</th>
-                                <th>Unit</th>
-                                <th className="category-col">Category</th>
-                                <th>Stock</th>
-                                <th>Purchase Price</th>
-                                <th>Sale Price</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <TableContainer component={Paper}>
+                    <Table sx={{ minWidth: 650 }} aria-label="item table">
+                        <TableHead>
+                            <TableRow>
+                                <TableCell>Name</TableCell>
+                                <TableCell>Code</TableCell>
+                                <TableCell>Unit</TableCell>
+                                <TableCell>Category</TableCell>
+                                <TableCell>Stock</TableCell>
+                                <TableCell>Purchase Price</TableCell>
+                                <TableCell>Sale Price</TableCell>
+                                <TableCell>Status</TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
                             {items.map((item) => {
                                 const stockStatus = getStockStatus(item);
                                 return (
-                                    <tr key={item.id} className="clickable-row" onClick={() => navigate(`/items/${item.id}`)}>
-                                        <td>
-                                            <strong>{item.name}</strong>
-                                            {item.description && <div className="text-muted">{item.description}</div>}
-                                        </td>
-                                        <td>
-                                            <strong>{item.code || '-'}</strong>
-                                        </td>
-                                        <td>{item.unit?.name || '-'}</td>
-                                        <td className="category-col" onClick={(e) => {
+                                    <TableRow key={item.id} hover onClick={() => navigate(`/items/${item.id}`)} sx={{ cursor: 'pointer' }}>
+                                        <TableCell>
+                                            <Typography variant="body1" component="strong">{item.name}</Typography>
+                                            {item.description && <Typography variant="body2" color="text.secondary">{item.description}</Typography>}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body1">{item.code || '-'}</Typography>
+                                        </TableCell>
+                                        <TableCell>{item.unit?.name || '-'}</TableCell>
+                                        <TableCell onClick={(e) => {
                                             if (item.categories?.length > 2) {
                                                 e.stopPropagation();
                                                 toggleRowExpansion(item.id);
                                             }
                                         }}>
-                                            <div className="category-cell">
+                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center' }}>
                                                 {item.categories && item.categories.length > 0 ? (
-                                                    <div className="category-tags-wrapper">
+                                                    <>
                                                         {item.categories
                                                             .slice(0, expandedRows.has(item.id) ? item.categories.length : 2)
                                                             .map((category, idx) => (
-                                                                <span key={idx} className="category-tag-pill">
-                                                                    {typeof category === 'object' ? category.name : category}
-                                                                </span>
+                                                                <Chip key={idx} label={typeof category === 'object' ? category.name : category} size="small" />
                                                             ))}
                                                         {item.categories.length > 2 && (
-                                                            <span className="category-more-badge">
-                                                                {expandedRows.has(item.id) ? 'show less' : `+${item.categories.length - 2} categories`}
-                                                            </span>
+                                                            <MuiButton size="small" onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                toggleRowExpansion(item.id);
+                                                            }}>
+                                                                {expandedRows.has(item.id) ? 'show less' : `+${item.categories.length - 2} more`}
+                                                            </MuiButton>
                                                         )}
-                                                    </div>
+                                                    </>
                                                 ) : (
-                                                    '-'
+                                                    <Typography variant="body2">-</Typography>
                                                 )}
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <span className={`stock-badge ${stockStatus.className}`}>
-                                                {parseFloat(item.current_stock || 0).toFixed(2)}
-                                            </span>
-                                        </td>
-                                        <td>₹{parseFloat(item.purchase_price || 0).toFixed(2)}</td>
-                                        <td>₹{parseFloat(item.sale_price || 0).toFixed(2)}</td>
-                                        <td>
-                                            <span className={`badge ${stockStatus.className}`}>
-                                                {stockStatus.label}
-                                            </span>
-                                        </td>
-                                    </tr>
+                                            </Box>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip label={parseFloat(item.current_stock || 0).toFixed(2)} color={stockStatus.color} size="small" />
+                                        </TableCell>
+                                        <TableCell>₹{parseFloat(item.purchase_price || 0).toFixed(2)}</TableCell>
+                                        <TableCell>₹{parseFloat(item.sale_price || 0).toFixed(2)}</TableCell>
+                                        <TableCell>
+                                            <Chip label={stockStatus.label} color={stockStatus.color} size="small" />
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableContainer>
             )}
 
-            <div className="item-footer">
-                <p>Total Items: {items.length}</p>
-            </div>
+            <Box sx={{ mt: 3, textAlign: 'right' }}>
+                <Typography variant="subtitle1">Total Items: {items.length}</Typography>
+            </Box>
 
             {/* Delete Confirmation Modal */}
             <DeleteConfirmationModal
@@ -233,7 +267,7 @@ function ItemList() {
                 itemName={selectedItem?.name}
                 itemType="item"
             />
-        </div>
+        </Box>
     );
 }
 

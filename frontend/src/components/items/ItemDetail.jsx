@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import itemService from '../../services/itemService.js';
 import Modal from '../ui/Modal.jsx';
-import Input from '../ui/Input.jsx';
+import TextField from '@mui/material/TextField';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import MuiButton from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import manufacturingService from '../../services/manufacturingService.js';
 import transactionService from '../../services/transactionService';
-import './ItemDetail.css';
+// import './ItemDetail.css'; // Removed as custom CSS is being replaced by MUI
 
 
 function ItemDetail() {
@@ -126,9 +130,9 @@ function ItemDetail() {
                 <div className="alert alert-error">
                     <strong>Error:</strong> {error || 'Item not found'}
                 </div>
-                <button onClick={handleBack} className="btn btn-secondary">
+                <MuiButton onClick={handleBack} variant="contained" color="secondary">
                     ← Back to Items
-                </button>
+                </MuiButton>
             </div>
         );
     }
@@ -142,52 +146,54 @@ function ItemDetail() {
                 </div>
                 <div className="header-actions">
                     {item.is_manufacturing && (
-                        <button
+                        <MuiButton
                             onClick={handleManufacture}
-                            className="btn btn-success"
+                            variant="contained"
+                            color="success"
+                            sx={{ mr: 1 }}
                         >
                             🏭 Manufacture Item
-                        </button>
+                        </MuiButton>
                     )}
-                    <button onClick={handleEdit} className="btn btn-primary">
+                    <MuiButton onClick={handleEdit} variant="contained" color="primary" sx={{ mr: 1 }}>
                         ✏️ Edit
-                    </button>
-                    <button onClick={handleBack} className="btn btn-secondary">
+                    </MuiButton>
+                    <MuiButton onClick={handleBack} variant="outlined" color="secondary">
                         ← Back
-                    </button>
+                    </MuiButton>
                 </div>
             </div>
 
             <div className="detail-content">
                 {/* Basic Information */}
                 <div className="detail-section">
-                    <h2 className="section-title">📋 Basic Information</h2>
+                    <Typography variant="h6" gutterBottom>📋 Basic Information</Typography>
                     <div className="info-grid">
                         <div className="info-item">
-                            <label>Item Name</label>
-                            <div className="info-value">{item.name}</div>
+                            <Typography variant="subtitle2">Item Name</Typography>
+                            <Typography variant="body1">{item.name}</Typography>
                         </div>
 
                         {item.code && (
                             <div className="info-item">
-                                <label>Item Code</label>
-                                <div className="info-value">{item.code}</div>
+                                <Typography variant="subtitle2">Item Code</Typography>
+                                <Typography variant="body1">{item.code}</Typography>
                             </div>
                         )}
 
                         <div className="info-item">
-                            <label>Unit of Measure</label>
-                            <div className="info-value">
+                            <Typography variant="subtitle2">Unit of Measure</Typography>
+                            <Typography variant="body1">
                                 {item.unit ?
                                     (typeof item.unit === 'object' ? item.unit.name : item.unit)
                                     : '—'}
-                            </div>
+                            </Typography>
                         </div>
 
                         {item.categories && item.categories.length > 0 && (
                             <div className="info-item">
-                                <label>Categories</label>
-                                <div className="info-value">
+                                <Typography variant="subtitle2">Categories</Typography>
+                                <Typography variant="body1">
                                     <div className="category-tags">
                                         {item.categories.map((cat, idx) => (
                                             <span key={idx} className="tag">
@@ -195,14 +201,14 @@ function ItemDetail() {
                                             </span>
                                         ))}
                                     </div>
-                                </div>
+                                </Typography>
                             </div>
                         )}
 
                         {item.description && (
                             <div className="info-item full-width">
-                                <label>Description</label>
-                                <div className="info-value">{item.description}</div>
+                                <Typography variant="subtitle2">Description</Typography>
+                                <Typography variant="body1">{item.description}</Typography>
                             </div>
                         )}
                     </div>
@@ -210,79 +216,79 @@ function ItemDetail() {
 
                 {/* Pricing Information */}
                 <div className="detail-section">
-                    <h2 className="section-title">💰 Pricing</h2>
+                    <Typography variant="h6" gutterBottom>💰 Pricing</Typography>
                     <div className="info-grid">
                         <div className="info-item">
-                            <label>Purchase Price</label>
-                            <div className="info-value price">₹{parseFloat(item.purchase_price || 0).toFixed(2)}</div>
+                            <Typography variant="subtitle2">Purchase Price</Typography>
+                            <Typography variant="body1" className="price">₹{parseFloat(item.purchase_price || 0).toFixed(2)}</Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Sale Price</label>
-                            <div className="info-value price">₹{parseFloat(item.sale_price || 0).toFixed(2)}</div>
+                            <Typography variant="subtitle2">Sale Price</Typography>
+                            <Typography variant="body1" className="price">₹{parseFloat(item.sale_price || 0).toFixed(2)}</Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Discount Percentage</label>
-                            <div className="info-value">{parseFloat(item.sale_discount_percentage || 0).toFixed(2)}%</div>
+                            <Typography variant="subtitle2">Discount Percentage</Typography>
+                            <Typography variant="body1">{parseFloat(item.sale_discount_percentage || 0).toFixed(2)}%</Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Discount Amount</label>
-                            <div className="info-value price">₹{parseFloat(item.sale_discount_amount || 0).toFixed(2)}</div>
+                            <Typography variant="subtitle2">Discount Amount</Typography>
+                            <Typography variant="body1" className="price">₹{parseFloat(item.sale_discount_amount || 0).toFixed(2)}</Typography>
                         </div>
                     </div>
                 </div>
 
                 {/* Stock Management */}
                 <div className="detail-section">
-                    <h2 className="section-title">📊 Stock Management</h2>
+                    <Typography variant="h6" gutterBottom>📊 Stock Management</Typography>
                     <div className="info-grid">
                         <div className="info-item">
-                            <label>Opening Stock</label>
-                            <div className="info-value">{parseFloat(item.opening_stock || 0).toFixed(2)}</div>
+                            <Typography variant="subtitle2">Opening Stock</Typography>
+                            <Typography variant="body1">{parseFloat(item.opening_stock || 0).toFixed(2)}</Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Current Stock</label>
-                            <div className={`info-value ${item.is_low_stock ? 'low-stock' : ''}`}>
+                            <Typography variant="subtitle2">Current Stock</Typography>
+                            <Typography variant="body1" className={`info-value ${item.is_low_stock ? 'low-stock' : ''}`}>
                                 {parseFloat(item.current_stock || 0).toFixed(2)}
                                 {item.is_low_stock && <span className="badge badge-warning">Low Stock</span>}
-                            </div>
+                            </Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Minimum Stock Alert Level</label>
-                            <div className="info-value">{parseFloat(item.min_stock_qty || 0).toFixed(2)}</div>
+                            <Typography variant="subtitle2">Minimum Stock Alert Level</Typography>
+                            <Typography variant="body1">{parseFloat(item.min_stock_qty || 0).toFixed(2)}</Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Average Cost</label>
-                            <div className="info-value price">₹{parseFloat(item.average_cost || 0).toFixed(2)}</div>
+                            <Typography variant="subtitle2">Average Cost</Typography>
+                            <Typography variant="body1" className="price">₹{parseFloat(item.average_cost || 0).toFixed(2)}</Typography>
                         </div>
                     </div>
                 </div>
 
                 {/* Options & Features */}
                 <div className="detail-section">
-                    <h2 className="section-title">⚙️ Options</h2>
+                    <Typography variant="h6" gutterBottom>⚙️ Options</Typography>
                     <div className="info-grid">
                         <div className="info-item">
-                            <label>Manufacturing Item</label>
-                            <div className="info-value">
+                            <Typography variant="subtitle2">Manufacturing Item</Typography>
+                            <Typography variant="body1">
                                 <span className={`badge ${item.is_manufacturing ? 'badge-success' : 'badge-secondary'}`}>
                                     {item.is_manufacturing ? '✓ Yes' : '✗ No'}
                                 </span>
-                            </div>
+                            </Typography>
                         </div>
 
                         <div className="info-item">
-                            <label>Batch Tracking</label>
-                            <div className="info-value">
+                            <Typography variant="subtitle2">Batch Tracking</Typography>
+                            <Typography variant="body1">
                                 <span className={`badge ${item.is_batch_tracking ? 'badge-success' : 'badge-secondary'}`}>
                                     {item.is_batch_tracking ? '✓ Yes' : '✗ No'}
                                 </span>
-                            </div>
+                            </Typography>
                         </div>
                     </div>
                 </div>
@@ -290,7 +296,7 @@ function ItemDetail() {
                 {/* Recipe Section (Only for manufacturing items) */}
                 {item.is_manufacturing && item.recipe && (
                     <div className="detail-section recipe-detail-section">
-                        <h2 className="section-title">🥣 Manufacturing Recipe</h2>
+                        <Typography variant="h6" gutterBottom>🥣 Manufacturing Recipe</Typography>
 
                         {item.recipe.ingredients && item.recipe.ingredients.length > 0 ? (
                             <div className="recipe-table-wrapper">
@@ -324,13 +330,13 @@ function ItemDetail() {
                                 </table>
                             </div>
                         ) : (
-                            <p className="empty-message">No ingredients defined for this recipe.</p>
+                            <Typography variant="body2" className="empty-message">No ingredients defined for this recipe.</Typography>
                         )}
 
                         {item.recipe.description && (
                             <div className="recipe-notes">
-                                <label>Recipe Notes</label>
-                                <div className="notes-box">{item.recipe.description}</div>
+                                <Typography variant="subtitle2">Recipe Notes</Typography>
+                                <Typography variant="body2" className="notes-box">{item.recipe.description}</Typography>
                             </div>
                         )}
                     </div>
@@ -338,11 +344,11 @@ function ItemDetail() {
 
                 {/* Associated Transactions Section */}
                 <div className="detail-section">
-                    <h2 className="section-title">🔄 Associated Transactions & Stock Events</h2>
+                    <Typography variant="h6" gutterBottom>🔄 Associated Transactions & Stock Events</Typography>
                     {(itemTransactionsLoading || itemStockLedgerLoading) ? (
-                        <p>Loading associated events...</p>
+                        <Typography>Loading associated events...</Typography>
                     ) : (itemTransactions.length === 0 && itemStockLedgerEvents.length === 0) ? (
-                        <p>No transactions or stock events found for this item.</p>
+                        <Typography>No transactions or stock events found for this item.</Typography>
                     ) : (
                         <div className="table-responsive">
                             <table className="transaction-table">
@@ -405,29 +411,28 @@ function ItemDetail() {
             {showManufactureModal && (
                 <Modal isOpen={showManufactureModal} onClose={handleCloseModal} title={`Manufacture ${item.name}`}>
                     <form onSubmit={handleManufactureSubmit} className="manufacture-form">
-                        <div className="form-group">
-                            <label htmlFor="manufactureQuantity">Quantity to Manufacture</label>
-                            <Input
+                        <DialogContent dividers>
+                            <TextField
+                                fullWidth
+                                label="Quantity to Manufacture"
                                 type="number"
                                 id="manufactureQuantity"
                                 value={manufactureQuantity}
                                 onChange={(e) => setManufactureQuantity(e.target.value)}
-                                min="1"
+                                inputProps={{ min: "1" }}
                                 required
+                                variant="outlined"
+                                margin="normal"
                             />
-                        </div>
-                        <div className="form-actions">
-                            <button type="submit" className="btn btn-success">
-                                Confirm Manufacture
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleCloseModal}
-                                className="btn btn-secondary"
-                            >
+                        </DialogContent>
+                        <DialogActions>
+                            <MuiButton onClick={handleCloseModal} color="secondary">
                                 Cancel
-                            </button>
-                        </div>
+                            </MuiButton>
+                            <MuiButton type="submit" variant="contained" color="primary">
+                                Confirm Manufacture
+                            </MuiButton>
+                        </DialogActions>
                     </form>
                 </Modal>
             )}
@@ -438,12 +443,14 @@ function ItemDetail() {
                 onClose={() => setShowErrorModal(false)}
                 title="Manufacturing Error"
             >
-                <p>{errorMessage}</p>
-                <div className="modal-footer">
-                    <button onClick={() => setShowErrorModal(false)} className="btn btn-primary">
+                <DialogContent dividers>
+                    <Typography variant="body1">{errorMessage}</Typography>
+                </DialogContent>
+                <DialogActions>
+                    <MuiButton onClick={() => setShowErrorModal(false)} variant="contained" color="primary">
                         OK
-                    </button>
-                </div>
+                    </MuiButton>
+                </DialogActions>
             </Modal>
         </div>
     );
