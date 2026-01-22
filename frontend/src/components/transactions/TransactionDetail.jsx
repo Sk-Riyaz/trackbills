@@ -68,9 +68,9 @@ function TransactionDetail() {
                     <p className="subtitle">Recorded on {formatDate(transaction.transaction_date)}</p>
                 </div>
                 <div className="header-actions">
-                    <button onClick={() => navigate('/transactions')} className="btn btn-secondary">
+                    {/* <button onClick={() => navigate('/transactions')} className="btn btn-secondary">
                         Back to List
-                    </button>
+                    </button> */}
                     <button
                         onClick={() => navigate(`/transactions/${transaction.id}/edit`)}
                         className="btn btn-primary"

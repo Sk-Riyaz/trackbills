@@ -1,15 +1,23 @@
-from rest_framework import viewsets, filters, status
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import viewsets, filters, status, generics
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
+from rest_framework import mixins
+from .services import manufacture_item
+
+from django.core.exceptions import ValidationError
+import logging
+
+logger = logging.getLogger(__name__)
 
 from .models import Recipe, RecipeIngredient
 from .serializers import (
     RecipeListSerializer,
     RecipeDetailSerializer,
-    RecipeWriteSerializer
+    RecipeWriteSerializer, ManufacturingSerializer
 )
 
 
@@ -116,3 +124,30 @@ class RecipeViewSet(viewsets.ModelViewSet):
                 {'detail': 'No recipe found for this product'},
                 status=status.HTTP_404_NOT_FOUND
             )
+
+
+class ManufacturingView(generics.CreateAPIView):
+
+    serializer_class = ManufacturingSerializer
+
+    @swagger_auto_schema(
+        request_body=ManufacturingSerializer(),
+        responses={201: ManufacturingSerializer},
+    )
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        finished_product_id = serializer.validated_data['finished_product_id']
+        quantity = serializer.validated_data['quantity']
+
+        try:
+            result, message = manufacture_item(finished_product_id=finished_product_id, qty_to_make=quantity)
+            if not result:
+                return Response({'detail': message}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'Item manufactured successfully', 'production_order_id': result.id}, status=status.HTTP_201_CREATED)
+        except ValidationError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            logger.exception("An unexpected error occurred during manufacturing API call.")
+            return Response({'detail': 'An unexpected error occurred: ' + str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

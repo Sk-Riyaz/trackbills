@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import itemService from '../../services/itemService.js';
+import Modal from '../ui/Modal.jsx';
+import Input from '../ui/Input.jsx';
+import manufacturingService from '../../services/manufacturingService.js';
+import transactionService from '../../services/transactionService';
 import './ItemDetail.css';
+
 
 function ItemDetail() {
     const { id } = useParams();
@@ -10,10 +15,53 @@ function ItemDetail() {
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [showManufactureModal, setShowManufactureModal] = useState(false);
+    const [showErrorModal, setShowErrorModal] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [itemTransactions, setItemTransactions] = useState([]);
+    const [itemTransactionsLoading, setItemTransactionsLoading] = useState(true);
+    const [itemStockLedgerEvents, setItemStockLedgerEvents] = useState([]);
+    const [itemStockLedgerLoading, setItemStockLedgerLoading] = useState(true);
 
     useEffect(() => {
         fetchItem();
+        if (id) {
+            fetchItemTransactions(id);
+            fetchItemStockLedgerEvents(id);
+        }
     }, [id]);
+
+    const fetchItemTransactions = async (itemId) => {
+        try {
+            setItemTransactionsLoading(true);
+            const data = await transactionService.getTransactionsByItem(itemId, { ordering: '-transaction_date' });
+            setItemTransactions(data.results || data);
+        } catch (err) {
+            console.error('Error fetching item transactions:', err);
+        } finally {
+            setItemTransactionsLoading(false);
+        }
+    };
+
+    const fetchItemStockLedgerEvents = async (itemId) => {
+        try {
+            setItemStockLedgerLoading(true);
+            const data = await transactionService.getStockLedgerEventsByItem(itemId, { ordering: '-date' });
+            setItemStockLedgerEvents(data);
+        } catch (err) {
+            console.error('Error fetching item stock ledger events:', err);
+        } finally {
+            setItemStockLedgerLoading(false);
+        }
+    };
+
+    const formatDate = (dateString) => {
+        return new Date(dateString).toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
 
     const fetchItem = async () => {
         try {
@@ -33,12 +81,34 @@ function ItemDetail() {
     };
 
     const handleManufacture = () => {
-        // TODO: Navigate to manufacturing page when implemented
-        navigate(`/manufacturing/recipes?item=${id}`);
+        console.log('Manufacture button clicked');
+        setShowManufactureModal(true);
+    };
+
+    const handleCloseModal = () => {
+        console.log('Close modal button clicked');
+        setShowManufactureModal(false);
     };
 
     const handleBack = () => {
         navigate('/items');
+    };
+
+    const [manufactureQuantity, setManufactureQuantity] = useState(1);
+
+    const handleManufactureSubmit = async (e) => {
+        e.preventDefault();
+        try {
+            await manufacturingService.manufactureItem(item.id, manufactureQuantity);
+            setShowManufactureModal(false);
+            setManufactureQuantity(1); // Reset quantity
+            fetchItem(); // Refresh item data to show updated stock
+            alert('Item manufactured successfully!');
+        } catch (err) {
+            console.error('Error manufacturing item:', err);
+            setErrorMessage(err.response?.data?.detail || err.message);
+            setShowErrorModal(true);
+        }
     };
 
     if (loading) {
@@ -265,7 +335,116 @@ function ItemDetail() {
                         )}
                     </div>
                 )}
+
+                {/* Associated Transactions Section */}
+                <div className="detail-section">
+                    <h2 className="section-title">🔄 Associated Transactions & Stock Events</h2>
+                    {(itemTransactionsLoading || itemStockLedgerLoading) ? (
+                        <p>Loading associated events...</p>
+                    ) : (itemTransactions.length === 0 && itemStockLedgerEvents.length === 0) ? (
+                        <p>No transactions or stock events found for this item.</p>
+                    ) : (
+                        <div className="table-responsive">
+                            <table className="transaction-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Ref. No.</th>
+                                        <th>Party/Source</th>
+                                        <th className="text-right">Quantity/Amount</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {[...itemTransactions.map(t => ({
+                                        id: `txn-${t.id}`,
+                                        date: t.transaction_date,
+                                        type: t.transaction_type,
+                                        ref_no: t.transaction_number,
+                                        party_source: t.party_name,
+                                        quantity_amount: t.total_amount,
+                                        notes: `${t.item_count} items`,
+                                        link: `/transactions/${t.id}`,
+                                        is_transaction: true,
+                                    })),
+                                    ...itemStockLedgerEvents.map(sle => ({
+                                        id: `sle-${sle.id}`,
+                                        date: sle.date,
+                                        type: sle.transaction_type_display === 'Manufactured' ? 'MFG_IN' : sle.transaction_type_display === 'Consumption' ? 'MFG_OUT' : sle.transaction_type_display,
+                                        ref_no: sle.production_order_number || '—',
+                                        party_source: '—',
+                                        quantity_amount: sle.quantity,
+                                        notes: sle.notes,
+                                        link: sle.production_order ? `/manufacturing/production-orders/${sle.production_order}` : null,
+                                        is_transaction: false,
+                                    }))]
+                                        .sort((a, b) => new Date(b.date) - new Date(a.date))
+                                        .map(event => (
+                                            <tr key={event.id} className="cursor-pointer" onClick={() => event.link && navigate(event.link)}>
+                                                <td>{formatDate(event.date)}</td>
+                                                <td>
+                                                    <span className={`badge badge-${event.type.toLowerCase()}`}>
+                                                        {event.type === 'MFG_IN' ? 'Manufacture In' : event.type === 'MFG_OUT' ? 'Manufacture Out' : event.type}
+                                                    </span>
+                                                </td>
+                                                <td>{event.ref_no}</td>
+                                                <td>{event.party_source}</td>
+                                                <td className="text-right font-bold">{event.type === 'MFG_IN' || event.type === 'MFG_OUT' ? parseFloat(event.quantity_amount).toFixed(3) : `₹${parseFloat(event.quantity_amount).toFixed(2)}`}</td>
+                                                <td>{event.notes}</td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
             </div>
+
+            {/* Manufacture Item Modal */}
+            {showManufactureModal && (
+                <Modal isOpen={showManufactureModal} onClose={handleCloseModal} title={`Manufacture ${item.name}`}>
+                    <form onSubmit={handleManufactureSubmit} className="manufacture-form">
+                        <div className="form-group">
+                            <label htmlFor="manufactureQuantity">Quantity to Manufacture</label>
+                            <Input
+                                type="number"
+                                id="manufactureQuantity"
+                                value={manufactureQuantity}
+                                onChange={(e) => setManufactureQuantity(e.target.value)}
+                                min="1"
+                                required
+                            />
+                        </div>
+                        <div className="form-actions">
+                            <button type="submit" className="btn btn-success">
+                                Confirm Manufacture
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleCloseModal}
+                                className="btn btn-secondary"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
+            )}
+
+            {/* Error Modal */}
+            <Modal
+                isOpen={showErrorModal}
+                onClose={() => setShowErrorModal(false)}
+                title="Manufacturing Error"
+            >
+                <p>{errorMessage}</p>
+                <div className="modal-footer">
+                    <button onClick={() => setShowErrorModal(false)} className="btn btn-primary">
+                        OK
+                    </button>
+                </div>
+            </Modal>
         </div>
     );
 }

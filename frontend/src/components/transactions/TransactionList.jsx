@@ -126,12 +126,11 @@ function TransactionList() {
                                 <th className="text-right">Total</th>
                                 <th className="text-right">Paid</th>
                                 <th>Items</th>
-                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {transactions.map(t => (
-                                <tr key={t.id} className={t.transaction_type.toLowerCase()}>
+                                <tr key={t.id} className={`${t.transaction_type.toLowerCase()} cursor-pointer`} onClick={() => navigate(`/transactions/${t.id}`)}>
                                     <td>{formatDate(t.transaction_date)}</td>
                                     <td className="font-semibold">{t.transaction_number}</td>
                                     <td>{t.party_name}</td>
@@ -143,23 +142,6 @@ function TransactionList() {
                                     <td className="text-right font-bold">₹{parseFloat(t.total_amount).toFixed(2)}</td>
                                     <td className="text-right">₹{parseFloat(t.paid_amount || 0).toFixed(2)}</td>
                                     <td>{t.item_count} items</td>
-                                    <td className="actions-cell">
-                                        <button
-                                            onClick={() => navigate(`/transactions/${t.id}`)}
-                                            className="btn-icon"
-                                            title="View"
-                                        >👁️</button>
-                                        <button
-                                            onClick={() => navigate(`/transactions/${t.id}/edit`)}
-                                            className="btn-icon"
-                                            title="Edit"
-                                        >✏️</button>
-                                        <button
-                                            onClick={() => handleDelete(t.id)}
-                                            className="btn-icon btn-danger"
-                                            title="Delete"
-                                        >🗑️</button>
-                                    </td>
                                 </tr>
                             ))}
                         </tbody>

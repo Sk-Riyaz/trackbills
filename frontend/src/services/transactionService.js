@@ -30,6 +30,16 @@ const transactionService = {
     getTransactionStats: async () => {
         const response = await api.get('/transactions/stats/');
         return response.data;
+    },
+
+    getTransactionsByItem: async (itemId, params = {}) => {
+        const response = await api.get('/transactions/', { params: { ...params, transaction_items__item: itemId } });
+        return response.data;
+    },
+
+    getStockLedgerEventsByItem: async (itemId, params = {}) => {
+        const response = await api.get('/transactions/stock_ledger_events/', { params: { ...params, item_id: itemId } });
+        return response.data;
     }
 };
 

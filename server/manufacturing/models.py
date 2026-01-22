@@ -74,121 +74,121 @@ from items.models import Item
 #         return f"{self.quantity} × {self.raw_material.name}"
 
 
-# class ProductionOrder(models.Model):
-#     """
-#     Record of a manufacturing operation.
-#     Tracks what was produced, when, and at what cost.
-#     """
-#     STATUS_CHOICES = [
-#         ('DRAFT', 'Draft'),
-#         ('IN_PROGRESS', 'In Progress'),
-#         ('COMPLETED', 'Completed'),
-#         ('CANCELLED', 'Cancelled'),
-#     ]
+class ProductionOrder(models.Model):
+    """
+    Record of a manufacturing operation.
+    Tracks what was produced, when, and at what cost.
+    """
+    STATUS_CHOICES = [
+        ('DRAFT', 'Draft'),
+        ('IN_PROGRESS', 'In Progress'),
+        ('COMPLETED', 'Completed'),
+        ('CANCELLED', 'Cancelled'),
+    ]
 
-#     order_number = models.CharField(max_length=50, unique=True, editable=False)
-#     finished_product = models.ForeignKey(
-#         Item,
-#         on_delete=models.PROTECT,
-#         related_name='production_orders'
-#     )
-#     quantity_to_produce = models.DecimalField(max_digits=10, decimal_places=2)
-#     quantity_produced = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    order_number = models.CharField(max_length=50, unique=True, editable=False)
+    finished_product = models.ForeignKey(
+        Item,
+        on_delete=models.PROTECT,
+        related_name='production_orders'
+    )
+    quantity_to_produce = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity_produced = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
-#     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')
-#     production_date = models.DateField(default=timezone.now)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')
+    production_date = models.DateField(default=timezone.now)
 
-#     total_cost = models.DecimalField(
-#         max_digits=12,
-#         decimal_places=2,
-#         null=True,
-#         blank=True,
-#         help_text="Total manufacturing cost (calculated when processed)"
-#     )
-#     notes = models.TextField(blank=True)
+    total_cost = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Total manufacturing cost (calculated when processed)"
+    )
+    notes = models.TextField(blank=True)
 
-#     created_at = models.DateTimeField(auto_now_add=True)
-#     updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
-#     class Meta:
-#         db_table = 'manufacturing_production_order'
-#         ordering = ['-production_date', '-created_at']
+    class Meta:
+        db_table = 'manufacturing_production_order'
+        ordering = ['-production_date', '-created_at']
 
-#     def __str__(self):
-#         return f"{self.order_number} - {self.finished_product.name}"
+    def __str__(self):
+        return f"{self.order_number} - {self.finished_product.name}"
 
-#     def save(self, *args, **kwargs):
-#         if not self.order_number:
-#             # Generate order number: PRD-YYYYMMDD-XXX
-#             from django.db.models import Max
-#             today = timezone.now().strftime('%Y%m%d')
-#             prefix = f'PRD-{today}-'
+    def save(self, *args, **kwargs):
+        if not self.order_number:
+            # Generate order number: PRD-YYYYMMDD-XXX
+            from django.db.models import Max
+            today = timezone.now().strftime('%Y%m%d')
+            prefix = f'PRD-{today}-'
 
-#             last_order = ProductionOrder.objects.filter(
-#                 order_number__startswith=prefix
-#             ).aggregate(Max('order_number'))['order_number__max']
+            last_order = ProductionOrder.objects.filter(
+                order_number__startswith=prefix
+            ).aggregate(Max('order_number'))['order_number__max']
 
-#             if last_order:
-#                 last_num = int(last_order.split('-')[-1])
-#                 new_num = last_num + 1
-#             else:
-#                 new_num = 1
+            if last_order:
+                last_num = int(last_order.split('-')[-1])
+                new_num = last_num + 1
+            else:
+                new_num = 1
 
-#             self.order_number = f'{prefix}{new_num:03d}'
+            self.order_number = f'{prefix}{new_num:03d}'
 
-#         super().save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
 
-# class StockLedger(models.Model):
-#     """
-#     Complete audit trail of all stock movements.
-#     Every transaction (purchase, sale, manufacturing) creates ledger entries.
-#     """
-#     TRANSACTION_TYPES = [
-#         ('PURCHASE', 'Purchase'),
-#         ('SALE', 'Sale'),
-#         ('MFG_IN', 'Manufacturing Output'),
-#         ('MFG_OUT', 'Manufacturing Input'),
-#         ('ADJUSTMENT', 'Stock Adjustment'),
-#     ]
+class StockLedger(models.Model):
+    """
+    Complete audit trail of all stock movements.
+    Every transaction (purchase, sale, manufacturing) creates ledger entries.
+    """
+    TRANSACTION_TYPES = [
+        ('PURCHASE', 'Purchase'),
+        ('SALE', 'Sale'),
+        ('MFG_IN', 'Manufactured'),
+        ('MFG_OUT', 'Consumption'),
+        ('ADJUSTMENT', 'Stock Adjustment'),
+    ]
 
-#     item = models.ForeignKey(
-#         Item,
-#         on_delete=models.PROTECT,
-#         related_name='stock_ledger'
-#     )
-#     date = models.DateTimeField(auto_now_add=True)
-#     quantity = models.DecimalField(
-#         max_digits=10,
-#         decimal_places=3,
-#         help_text="Positive for additions, negative for deductions"
-#     )
-#     transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES)
+    item = models.ForeignKey(
+        Item,
+        on_delete=models.PROTECT,
+        related_name='stock_ledger'
+    )
+    date = models.DateTimeField(auto_now_add=True)
+    quantity = models.DecimalField(
+        max_digits=10,
+        decimal_places=3,
+        help_text="Positive for additions, negative for deductions"
+    )
+    transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES)
 
-#     # References to source transactions
-#     production_order = models.ForeignKey(
-#         ProductionOrder,
-#         null=True,
-#         blank=True,
-#         on_delete=models.SET_NULL,
-#         related_name='ledger_entries'
-#     )
-#     transaction = models.ForeignKey(
-#         'transactions.Transaction',
-#         null=True,
-#         blank=True,
-#         on_delete=models.SET_NULL,
-#         related_name='ledger_entries'
-#     )
+    # References to source transactions
+    production_order = models.ForeignKey(
+        ProductionOrder,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='ledger_entries'
+    )
+    transaction = models.ForeignKey(
+        'transactions.Transaction',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='ledger_entries'
+    )
 
-#     notes = models.CharField(max_length=255, blank=True)
+    notes = models.CharField(max_length=255, blank=True)
 
-#     class Meta:
-#         db_table = 'manufacturing_stock_ledger'
-#         ordering = ['-date']
+    class Meta:
+        db_table = 'manufacturing_stock_ledger'
+        ordering = ['-date']
 
-#     def __str__(self):
-#         return f"{self.get_transaction_type_display()}: {self.item.name} ({self.quantity:+.2f})"
+    def __str__(self):
+        return f"{self.get_transaction_type_display()}: {self.item.name} ({self.quantity:+.2f})"
 
 
 class Recipe(models.Model):

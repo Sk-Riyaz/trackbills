@@ -3,9 +3,12 @@ from drf_yasg import openapi
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from .models import Transaction, TransactionItem
 from .serializers import TransactionSerializer, TransactionListSerializer, TransactionCreateSerializer
+from manufacturing.models import StockLedger
+from manufacturing.serializers import StockLedgerSerializer
 
 
 class TransactionViewSet(viewsets.ModelViewSet):
@@ -14,13 +17,13 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
     Supports CRUD operations, search, filtering by type and party.
     """
-    queryset = Transaction.objects.filter(is_deleted=False)
+    queryset = Transaction.objects.filter(is_deleted=False).prefetch_related('items__item')
     serializer_class = TransactionSerializer
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['transaction_number', 'party__name']
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter, DjangoFilterBackend]
+    search_fields = ['transaction_number', 'party__name', 'items__item__name']
     ordering_fields = ['transaction_date', 'total_amount', 'created_at']
     ordering = ['-transaction_date']
-    filterset_fields = ['transaction_type', 'party']
+    filterset_fields = ['transaction_type', 'party', 'items__item']
 
     def get_serializer_class(self):
         if self.action == 'list':
@@ -131,3 +134,23 @@ class TransactionViewSet(viewsets.ModelViewSet):
         }
 
         return Response(stats)
+
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter(
+                'item_id', openapi.IN_QUERY, description="ID of the item to filter stock ledger events",
+                type=openapi.TYPE_INTEGER, required=True
+            )
+        ],
+        responses={200: StockLedgerSerializer(many=True)}
+    )
+    @action(detail=False, methods=['get'])
+    def stock_ledger_events(self, request):
+        item_id = request.query_params.get('item_id')
+        if not item_id:
+            return Response({'detail': 'item_id query parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        queryset = StockLedger.objects.filter(item_id=item_id).order_by('-date')
+        serializer = StockLedgerSerializer(queryset, many=True)
+        return Response(serializer.data)
+

@@ -6,6 +6,9 @@ from parties.api_views import PartyViewSet
 from items.api_views import ItemViewSet, BatchViewSet, CategoryViewSet, UnitViewSet
 from transactions.api_views import TransactionViewSet
 from manufacturing.api_views import RecipeViewSet
+
+from manufacturing.api_views import ManufacturingView
+
 # from manufacturing.api_views import BOMViewSet, ProductionOrderViewSet, StockLedgerViewSet
 
 # Create router and register viewsets
@@ -23,4 +26,5 @@ router.register(r'recipes', RecipeViewSet, basename='recipe')
 
 urlpatterns = [
     path('', include(router.urls)),
+    path(r'manufacture/', ManufacturingView.as_view(), name='manufacture'),
 ]

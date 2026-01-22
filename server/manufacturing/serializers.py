@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from trackbills.serializers import BaseModelSerializer
-from .models import Recipe, RecipeIngredient
+from .models import Recipe, RecipeIngredient, StockLedger
 from items.models import Item
 
 
@@ -129,14 +129,14 @@ class RecipeWriteSerializer(BaseModelSerializer):
         if finished_product:
             # Check if it's already a manufacturing item
             is_manuf = finished_product.is_manufacturing
-            
+
             # If not, check if it's being enabled in the current request (nested validation)
             if not is_manuf and self.parent:
                 # If nested in ItemWriteSerializer, check the parent's data
                 parent_data = getattr(self.parent, 'initial_data', {})
                 if parent_data.get('is_manufacturing') is True:
                     is_manuf = True
-            
+
             if not is_manuf:
                 raise serializers.ValidationError({
                     "finished_product": f"The item '{finished_product.name}' is not marked for manufacturing and cannot have a recipe."
@@ -186,8 +186,33 @@ class RecipeWriteSerializer(BaseModelSerializer):
             instance.ingredients.all().delete()
             for ingredient_data in ingredients_data:
                 RecipeIngredient.objects.create(recipe=instance, **ingredient_data)
-            
+
             # Update finished product's purchase price based on recipe cost
             instance.update_finished_product_price()
 
         return instance
+
+class ManufacturingSerializer(serializers.Serializer):
+    finished_product_id = serializers.IntegerField()
+    quantity = serializers.IntegerField()
+
+
+class StockLedgerSerializer(BaseModelSerializer):
+    item_name = serializers.CharField(source='item.name', read_only=True)
+    production_order_number = serializers.CharField(source='production_order.order_number', read_only=True)
+    transaction_type_display = serializers.CharField(source='get_transaction_type_display', read_only=True)
+
+    class Meta:
+        model = StockLedger
+        fields = [
+            'id',
+            'item',
+            'item_name',
+            'date',
+            'quantity',
+            'transaction_type',
+            'transaction_type_display',
+            'production_order',
+            'production_order_number',
+            'notes'
+        ]
