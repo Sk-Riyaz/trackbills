@@ -42,7 +42,6 @@ function TransactionList() {
                 transaction_type: filter.type || undefined,
                 search: filter.search || undefined
             });
-            setItemTransactions(data.results || data);
             setTransactions(data.results || data);
             setError(null);
         } catch (err) {

@@ -20,21 +20,20 @@ import TableCell from '@mui/material/TableCell';
 import TableBody from '@mui/material/TableBody';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
+import ListItemText from '@mui/material/ListItemText';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import FormGroup from '@mui/material/FormGroup';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
+import CancelIcon from '@mui/icons-material/Cancel';
 import InputAdornment from '@mui/material/InputAdornment';
 
 // Icons
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
-import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
-import CloseIcon from '@mui/icons-material/Close';
 import DoneIcon from '@mui/icons-material/Done';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
@@ -69,13 +68,13 @@ function BulkItemForm() {
         fetchDropdownData();
     }, []);
 
-    function createEmptyItem() {
+    function createEmptyItem(defaultUnit = '') {
         return {
             id: null, // Add ID to track if item is existing
             name: '',
             code: '',
             description: '',
-            unit: '',
+            unit: defaultUnit,
             categories: [],
             purchase_price: '0',
             sale_price: '0',
@@ -94,8 +93,17 @@ function BulkItemForm() {
                 unitService.getUnits(),
                 categoryService.getCategories()
             ]);
-            setUnits(unitsData.results || unitsData);
-            setCategories(categoriesData.results || categoriesData);
+            const fetchedUnits = unitsData.results || unitsData;
+            const fetchedCategories = categoriesData.results || categoriesData;
+
+            setUnits(fetchedUnits);
+            setCategories(fetchedCategories);
+
+            // Set default unit for initial empty item
+            if (fetchedUnits.length > 0 && items.length === 1 && !items[0].name) {
+                const defaultUnitId = fetchedUnits.find(unit => unit.name === 'Unit')?.id;
+                setItems([createEmptyItem(defaultUnitId)]);
+            }
         } catch (err) {
             console.error('Error fetching dropdown data:', err);
         }
@@ -148,7 +156,7 @@ function BulkItemForm() {
                 name: item.name || '',
                 code: item.code || '',
                 description: item.description || '',
-                unit: item.unit?.id?.toString() || '',
+                unit: item.unit?.id || '',
                 categories: Array.isArray(item.categories)
                     ? item.categories.map(cat => typeof cat === 'object' ? cat.id : cat)
                     : [],
@@ -193,7 +201,8 @@ function BulkItemForm() {
     };
 
     const addItem = () => {
-        setItems([...items, createEmptyItem()]);
+        const defaultUnit = units.length > 0 ? units[0].id : '';
+        setItems([...items, createEmptyItem(defaultUnit)]);
     };
 
     const removeItem = (index) => {
@@ -465,7 +474,7 @@ function BulkItemForm() {
                                                 onChange={(e) => handleItemChange(index, 'unit', e.target.value)}
                                                 displayEmpty
                                             >
-                                                <MenuItem value="">Select</MenuItem>
+
                                                 {units.map(unit => (
                                                     <MenuItem key={unit.id} value={unit.id}>
                                                         {unit.name}

@@ -19,6 +19,12 @@ class RecipeIngredientSerializer(BaseModelSerializer):
         decimal_places=2,
         read_only=True
     )
+    available_stock = serializers.DecimalField(
+        source='raw_material.current_stock',
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+    )
     total_cost = serializers.SerializerMethodField()
 
     class Meta:
@@ -31,6 +37,7 @@ class RecipeIngredientSerializer(BaseModelSerializer):
             'raw_material_unit',
             'purchase_price',
             'quantity_needed',
+            'available_stock',
             'total_cost'
         ]
 
@@ -195,12 +202,14 @@ class RecipeWriteSerializer(BaseModelSerializer):
 class ManufacturingSerializer(serializers.Serializer):
     finished_product_id = serializers.IntegerField()
     quantity = serializers.IntegerField()
+    production_date = serializers.DateField(required=False)
 
 
 class StockLedgerSerializer(BaseModelSerializer):
     item_name = serializers.CharField(source='item.name', read_only=True)
     production_order_number = serializers.CharField(source='production_order.order_number', read_only=True)
     transaction_type_display = serializers.CharField(source='get_transaction_type_display', read_only=True)
+    date = serializers.CharField(source='production_order.production_date', read_only=True)
 
     class Meta:
         model = StockLedger

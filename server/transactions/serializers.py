@@ -3,6 +3,7 @@ from typing import List, Dict
 from rest_framework import serializers
 from trackbills.serializers import BaseModelSerializer
 from .models import Transaction, TransactionItem
+from .services import TransactionService
 from items.models import Batch, ItemBatch
 
 
@@ -77,8 +78,6 @@ class TransactionCreateSerializer(BaseModelSerializer):
         return obj.total_amount - obj.paid_amount
 
     def create(self, validated_data):
-        from .services import TransactionService
-        
         items_data = validated_data.pop('items')
 
         # Validate at least one item
@@ -96,12 +95,10 @@ class TransactionCreateSerializer(BaseModelSerializer):
             txn_discount=validated_data.get('txn_discount', 0),
             paid_amount=validated_data.get('paid_amount', 0),
         )
-        
+
         return transaction
 
     def update(self, instance, validated_data):
-        from .services import TransactionService
-        
         items_data = validated_data.pop('items', None)
 
         # Update transaction header

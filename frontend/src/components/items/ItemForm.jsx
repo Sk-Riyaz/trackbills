@@ -102,6 +102,14 @@ function ItemForm() {
             setUnits(fetchedUnits);
             setCategories(fetchedCategories);
 
+            // Set default unit for new items (not editing)
+            if (!isEdit && fetchedUnits.length > 0) {
+                const defaultUnit = fetchedUnits.find(unit => unit.name === 'Unit');
+                if (defaultUnit) {
+                    setFormData(prev => ({ ...prev, unit: defaultUnit }));
+                }
+            }
+
             return { units: fetchedUnits, categories: fetchedCategories };
         } catch (err) {
             console.error('Error fetching dropdown data:', err);
@@ -144,7 +152,7 @@ function ItemForm() {
                             return fetchedCategories.find(c => c.id === cat);
                         }
                     })
-                    .filter(cat => cat !== undefined); 
+                    .filter(cat => cat !== undefined);
             }
 
             setFormData({
@@ -210,7 +218,7 @@ function ItemForm() {
                         categories: [...prev.categories, category]
                     };
                 }
-                return prev; 
+                return prev;
             }
         });
     };
@@ -303,7 +311,7 @@ function ItemForm() {
                 description: formData.description || null,
                 unit: formData.unit?.id || null,
                 categories: formData.categories
-                    .filter(c => c && c.id) 
+                    .filter(c => c && c.id)
                     .map(c => c.id),
                 purchase_price: parseFloat(formData.purchase_price) || 0,
                 sale_price: parseFloat(formData.sale_price) || 0,
@@ -418,7 +426,6 @@ function ItemForm() {
                                 label="Unit of Measure *"
                                 onChange={handleUnitChange}
                             >
-                                <MenuItem value=""><em>Select a unit</em></MenuItem>
                                 {units.map(unit => (
                                     <MenuItem key={unit.id} value={unit.id}>
                                         {unit.name} {unit.short_name && `(${unit.short_name})`}

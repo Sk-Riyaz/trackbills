@@ -33,7 +33,7 @@ const transactionService = {
     },
 
     getTransactionsByItem: async (itemId, params = {}) => {
-        const response = await api.get('/transactions/', { params: { ...params, transaction_items__item: itemId } });
+        const response = await api.get('/transactions/', { params: { ...params, items__item: itemId } });
         return response.data;
     },
 

@@ -5,9 +5,7 @@ from rest_framework.routers import DefaultRouter
 from parties.api_views import PartyViewSet
 from items.api_views import ItemViewSet, BatchViewSet, CategoryViewSet, UnitViewSet
 from transactions.api_views import TransactionViewSet
-from manufacturing.api_views import RecipeViewSet
-
-from manufacturing.api_views import ManufacturingView
+from manufacturing.api_views import RecipeViewSet, ManufacturingView, ProductionOrderDeleteView
 
 # from manufacturing.api_views import BOMViewSet, ProductionOrderViewSet, StockLedgerViewSet
 
@@ -27,4 +25,5 @@ router.register(r'recipes', RecipeViewSet, basename='recipe')
 urlpatterns = [
     path('', include(router.urls)),
     path(r'manufacture/', ManufacturingView.as_view(), name='manufacture'),
+    path(r'production-orders/<int:pk>/', ProductionOrderDeleteView.as_view(), name='production-order-delete'),
 ]

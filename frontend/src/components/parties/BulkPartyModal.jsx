@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Modal from '../ui/Modal.jsx'; // Using the MUI-wrapped Modal
 import PropTypes from 'prop-types';
-
+import { useNavigate } from 'react-router-dom';
 // MUI Components
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -24,9 +24,10 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 
-// Removed import './BulkPartyModal.css';
 
 function BulkPartyModal({ isOpen, onClose, onSuccess }) {
+    const navigate = useNavigate();
+
     const [parties, setParties] = useState([
         { name: '', email: '', contact_no: '', opening_balance: '0', credit_limit: '0' }
     ]);

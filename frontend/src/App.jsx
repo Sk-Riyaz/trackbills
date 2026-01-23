@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-route
 import Layout from './components/Layout';
 import PartyList from './components/parties/PartyList.jsx';
 import PartyForm from './components/parties/PartyForm.jsx';
+import BulkPartyForm from './components/parties/BulkPartyForm.jsx';
 import ItemList from './components/items/ItemList.jsx';
 import ItemDetail from './components/items/ItemDetail.jsx';
 import ItemForm from './components/items/ItemForm.jsx';
@@ -141,6 +142,7 @@ function AppContent() {
 
         <Route path="/parties" element={<PartyList />} />
         <Route path="/parties/new" element={<PartyForm />} />
+        <Route path="/parties/bulk" element={<BulkPartyForm />} />
         <Route path="/parties/:id/edit" element={<PartyForm />} />
 
         <Route path="/master-data" element={<MasterData />} />

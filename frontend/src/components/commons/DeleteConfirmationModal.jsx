@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import MuiButton from '@mui/material/Button';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
+import Alert from '@mui/material/Alert';
 
 // Icons
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';

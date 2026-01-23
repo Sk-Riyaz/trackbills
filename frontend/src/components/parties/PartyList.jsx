@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import partyService from '../../services/partyService.js';
 import PartyViewModal from './PartyViewModal.jsx';
 import DeleteConfirmationModal from '../commons/DeleteConfirmationModal.jsx';
-import BulkPartyModal from './BulkPartyModal.jsx';
-import BulkResultsModal from '../commons/BulkResultsModal.jsx';
 
 // MUI Components
 import Box from '@mui/material/Box';
@@ -29,36 +27,31 @@ import AddIcon from '@mui/icons-material/Add';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import DownloadIcon from '@mui/icons-material/Download';
 import SearchIcon from '@mui/icons-material/Search';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 
-// Removed import './PartyList.css';
 
 function PartyList() {
     const [parties, setParties] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [filter, setFilter] = useState({
+        search: ''
+    });
     const navigate = useNavigate();
 
     // Modal states
     const [viewModalOpen, setViewModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [bulkModalOpen, setBulkModalOpen] = useState(false);
-    const [resultsModalOpen, setResultsModalOpen] = useState(false);
     const [selectedParty, setSelectedParty] = useState(null);
-    const [bulkResults, setBulkResults] = useState(null);
 
     useEffect(() => {
         fetchParties();
-    }, []);
+    }, [filter]);
 
-    const fetchParties = async (search = '') => {
+    const fetchParties = async () => {
         try {
             setLoading(true);
             setError(null);
-            const data = await partyService.getParties(search);
+            const data = await partyService.getParties(filter.search || undefined);
             setParties(data.results || data);
         } catch (err) {
             setError(err.response?.data?.detail || 'Failed to load parties');
@@ -68,10 +61,6 @@ function PartyList() {
         }
     };
 
-    const handleSearch = (e) => {
-        e.preventDefault();
-        fetchParties(searchTerm);
-    };
 
     const handleView = (party) => {
         setSelectedParty(party);
@@ -88,26 +77,13 @@ function PartyList() {
             await partyService.deleteParty(selectedParty.id);
             setDeleteModalOpen(false);
             setSelectedParty(null);
-            fetchParties(searchTerm);
+            fetchParties();
         } catch (err) {
             alert('Failed to delete party: ' + (err.response?.data?.detail || err.message));
         }
     };
 
-    const handleBulkCreate = async (partiesData) => {
-        try {
-            const result = await partyService.bulkCreateParties(partiesData);
 
-            // Store results and show results modal
-            setBulkResults(result);
-            setResultsModalOpen(true);
-
-            // Refresh the list
-            fetchParties(searchTerm);
-        } catch (err) {
-            throw err; // Let the modal handle the error
-        }
-    };
 
     return (
         <Box sx={{ p: 3 }}>
@@ -123,7 +99,7 @@ function PartyList() {
                     <MuiButton component="a" href="/parties/new" variant="contained" color="primary" startIcon={<AddIcon />}>
                         Add Party
                     </MuiButton>
-                    <MuiButton onClick={() => setBulkModalOpen(true)} variant="outlined" color="secondary" startIcon={<UploadFileIcon />}>
+                    <MuiButton onClick={() => navigate('/parties/bulk')} variant="outlined" color="secondary" startIcon={<UploadFileIcon />}>
                         Bulk Add
                     </MuiButton>
                     <MuiButton variant="outlined" color="secondary" startIcon={<DownloadIcon />}>
@@ -136,13 +112,13 @@ function PartyList() {
             </Box>
 
             {/* Search Bar */}
-            <Box component="form" onSubmit={handleSearch} sx={{ display: 'flex', gap: 1, mb: 3 }}>
+            <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
                 <TextField
                     fullWidth
                     variant="outlined"
                     placeholder="Search by name, contact, or email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    value={filter.search}
+                    onChange={(e) => setFilter({ ...filter, search: e.target.value })}
                     InputProps={{
                         startAdornment: (
                             <InputAdornment position="start">
@@ -195,12 +171,16 @@ function PartyList() {
                                 <TableCell>Contact</TableCell>
                                 <TableCell>Balance</TableCell>
                                 <TableCell>Status</TableCell>
-                                <TableCell>Actions</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {parties.map((party) => (
-                                <TableRow key={party.id} hover>
+                                <TableRow
+                                    key={party.id}
+                                    hover
+                                    onClick={() => handleView(party)}
+                                    sx={{ cursor: 'pointer' }}
+                                >
                                     <TableCell>
                                         <Typography variant="body1" component="strong">{party.name}</Typography>
                                         {party.email && <Typography variant="body2" color="text.muted">{party.email}</Typography>}
@@ -215,30 +195,6 @@ function PartyList() {
                                             color={party.balance > 0 ? 'success' : party.balance < 0 ? 'error' : 'default'}
                                             size="small"
                                         />
-                                    </TableCell>
-                                    <TableCell>
-                                        <MuiButton
-                                            onClick={() => handleView(party)}
-                                            variant="outlined"
-                                            color="info"
-                                            size="small"
-                                            sx={{ mr: 1 }}
-                                            startIcon={<VisibilityIcon fontSize="small" />}
-                                        >
-                                            View
-                                        </MuiButton>
-                                        <MuiButton component="a" href={`/parties/${party.id}/edit`} variant="outlined" color="warning" size="small" sx={{ mr: 1 }} startIcon={<EditIcon fontSize="small" />}>
-                                            Edit
-                                        </MuiButton>
-                                        <MuiButton
-                                            onClick={() => handleDeleteClick(party)}
-                                            variant="outlined"
-                                            color="error"
-                                            size="small"
-                                            startIcon={<DeleteIcon fontSize="small" />}
-                                        >
-                                            Delete
-                                        </MuiButton>
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -266,17 +222,7 @@ function PartyList() {
                 itemType="party"
             />
 
-            <BulkPartyModal
-                isOpen={bulkModalOpen}
-                onClose={() => setBulkModalOpen(false)}
-                onSuccess={handleBulkCreate}
-            />
 
-            <BulkResultsModal
-                isOpen={resultsModalOpen}
-                onClose={() => setResultsModalOpen(false)}
-                results={bulkResults}
-            />
         </Box>
     );
 }

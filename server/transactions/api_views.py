@@ -109,7 +109,9 @@ class TransactionViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        from .services import TransactionService
         # Delete all items - this will trigger the delete() method which reverses stock
+        TransactionService.update_transaction_items(transaction, [])
         transaction.items.all().delete()
 
         transaction.is_deleted = True
@@ -149,7 +151,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
         item_id = request.query_params.get('item_id')
         if not item_id:
             return Response({'detail': 'item_id query parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         queryset = StockLedger.objects.filter(item_id=item_id).order_by('-date')
         serializer = StockLedgerSerializer(queryset, many=True)
         return Response(serializer.data)

@@ -11,18 +11,18 @@ import MuiListItemText from '@mui/material/ListItemText';
 import MuiBox from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
+import Divider from '@mui/material/Divider';
+
+// Icons
 import MenuIcon from '@mui/icons-material/Menu';
 import SettingsIcon from '@mui/icons-material/Settings';
-
-// Icons for navigation
 import PeopleIcon from '@mui/icons-material/People';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import BookIcon from '@mui/icons-material/Book';
 import PaidIcon from '@mui/icons-material/Paid';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import SellIcon from '@mui/icons-material/Sell';
-
-// Removed import './Layout.css';
+import AssessmentIcon from '@mui/icons-material/Assessment';
 
 const drawerWidth = 240;
 
@@ -43,23 +43,69 @@ function Layout() {
     ];
 
     const drawer = (
-        <MuiBox>
-            <MuiToolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-                <Typography variant="h6" noWrap component="div" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <span role="img" aria-label="chart">📊</span>
-                    <span style={{ fontWeight: 'bold' }}>TrackBills</span>
+        <MuiBox sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* App Logo/Title */}
+            <MuiBox
+                sx={{
+                    p: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: 64,
+                }}
+            >
+                <AssessmentIcon sx={{ fontSize: 32, color: 'primary.main', mr: 1 }} />
+                <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                    TrackBills
                 </Typography>
-            </MuiToolbar>
-            <MuiList>
+            </MuiBox>
+
+            <Divider />
+
+            {/* Navigation Menu */}
+            <MuiList sx={{ flexGrow: 1, pt: 2 }}>
                 {menuItems.map((item) => (
                     <MuiListItemButton
                         key={item.text}
-                        onClick={() => navigate(item.path)}
+                        onClick={() => {
+                            navigate(item.path);
+                            setMobileOpen(false); // Close mobile drawer on navigation
+                        }}
                         selected={location.pathname.startsWith(item.path)}
-                        sx={{ py: 1.5 }}
+                        sx={{
+                            mx: 1,
+                            mb: 0.5,
+                            borderRadius: 1,
+                            '&.Mui-selected': {
+                                bgcolor: 'primary.main',
+                                color: 'primary.contrastText',
+                                '&:hover': {
+                                    bgcolor: 'primary.dark',
+                                },
+                                '& .MuiListItemIcon-root': {
+                                    color: 'primary.contrastText',
+                                },
+                            },
+                            '&:hover': {
+                                bgcolor: 'action.hover',
+                            },
+                        }}
                     >
-                        <MuiListItemIcon>{item.icon}</MuiListItemIcon>
-                        <MuiListItemText primary={item.text} />
+                        <MuiListItemIcon
+                            sx={{
+                                color: location.pathname.startsWith(item.path)
+                                    ? 'inherit'
+                                    : 'action.active',
+                            }}
+                        >
+                            {item.icon}
+                        </MuiListItemIcon>
+                        <MuiListItemText
+                            primary={item.text}
+                            primaryTypographyProps={{
+                                fontWeight: location.pathname.startsWith(item.path) ? 600 : 400,
+                            }}
+                        />
                     </MuiListItemButton>
                 ))}
             </MuiList>
@@ -67,18 +113,20 @@ function Layout() {
     );
 
     return (
-        <MuiBox sx={{ display: 'flex' }}>
+        <MuiBox sx={{ display: 'flex', minHeight: '100vh' }}>
+            {/* App Bar */}
             <MuiAppBar
                 position="fixed"
+                elevation={1}
                 sx={{
                     width: { sm: `calc(100% - ${drawerWidth}px)` },
                     ml: { sm: `${drawerWidth}px` },
-                    bgcolor: 'background.default',
+                    bgcolor: 'background.paper',
                     color: 'text.primary',
-                    boxShadow: 'sm',
                 }}
             >
-                <MuiToolbar sx={{ justifyContent: 'space-between' }}>
+                <MuiToolbar>
+                    {/* Mobile Menu Button */}
                     <IconButton
                         color="inherit"
                         aria-label="open drawer"
@@ -88,16 +136,21 @@ function Layout() {
                     >
                         <MenuIcon />
                     </IconButton>
-                    <MuiBox sx={{ flexGrow: 1, display: { xs: 'none', sm: 'block' } }} /> {/* Spacer */}
-                    <MuiBox sx={{ display: 'flex', gap: 1 }}>
+
+                    {/* Spacer */}
+                    <MuiBox sx={{ flexGrow: 1 }} />
+
+                    {/* Quick Action Buttons */}
+                    <MuiBox sx={{ display: 'flex', gap: 1, mr: 1 }}>
                         <MuiButton
                             onClick={() => navigate('/transactions/purchases/new?type=purchase')}
                             variant="contained"
-                            color="primary"
+                            color="info"
                             startIcon={<ShoppingCartIcon />}
                             size="small"
+                            sx={{ textTransform: 'none' }}
                         >
-                            Add Purchase
+                            Purchase
                         </MuiButton>
                         <MuiButton
                             onClick={() => navigate('/transactions/sales/new?type=sale')}
@@ -105,19 +158,34 @@ function Layout() {
                             color="success"
                             startIcon={<SellIcon />}
                             size="small"
+                            sx={{ textTransform: 'none' }}
                         >
-                            Add Sale
+                            Sale
                         </MuiButton>
                     </MuiBox>
-                    <IconButton color="inherit" sx={{ ml: 1 }}>
+
+                    {/* Settings Button */}
+                    <IconButton
+                        color="inherit"
+                        onClick={() => navigate('/settings')}
+                        sx={{
+                            '&:hover': {
+                                bgcolor: 'action.hover',
+                            },
+                        }}
+                    >
                         <SettingsIcon />
                     </IconButton>
                 </MuiToolbar>
             </MuiAppBar>
+
+            {/* Sidebar Navigation */}
             <MuiBox
                 component="nav"
-                sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
-                aria-label="mailbox folders"
+                sx={{
+                    width: { sm: drawerWidth },
+                    flexShrink: { sm: 0 },
+                }}
             >
                 {/* Mobile Drawer */}
                 <MuiDrawer
@@ -125,37 +193,49 @@ function Layout() {
                     open={mobileOpen}
                     onClose={handleDrawerToggle}
                     ModalProps={{
-                        keepMounted: true, // Better open performance on mobile.
+                        keepMounted: true, // Better open performance on mobile
                     }}
                     sx={{
                         display: { xs: 'block', sm: 'none' },
-                        '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
+                        '& .MuiDrawer-paper': {
+                            boxSizing: 'border-box',
+                            width: drawerWidth,
+                            bgcolor: 'background.default',
+                        },
                     }}
                 >
                     {drawer}
                 </MuiDrawer>
+
                 {/* Desktop Drawer */}
                 <MuiDrawer
                     variant="permanent"
                     sx={{
                         display: { xs: 'none', sm: 'block' },
-                        '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
+                        '& .MuiDrawer-paper': {
+                            boxSizing: 'border-box',
+                            width: drawerWidth,
+                            bgcolor: 'background.default',
+                            borderRight: 1,
+                            borderColor: 'divider',
+                        },
                     }}
                     open
                 >
                     {drawer}
                 </MuiDrawer>
             </MuiBox>
+
+            {/* Main Content Area */}
             <MuiBox
                 component="main"
                 sx={{
                     flexGrow: 1,
                     p: 3,
                     width: { sm: `calc(100% - ${drawerWidth}px)` },
-                    mt: {
-                        xs: '56px',
-                        sm: '64px'
-                    }
+                    minHeight: '100vh',
+                    bgcolor: 'background.default',
+                    mt: ['56px', '64px'], // Offset for AppBar
                 }}
             >
                 <Outlet />

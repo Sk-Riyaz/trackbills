@@ -14,4 +14,3 @@ export { default as Input } from './Input';
 export { default as Select } from './Select';
 
 // Design System
-export * as designTokens from './design-system.css';

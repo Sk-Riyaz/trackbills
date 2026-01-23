@@ -3,6 +3,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import transactionService from '../../services/transactionService';
 import itemService from '../../services/itemService';
 import partyService from '../../services/partyService';
+import PropTypes from 'prop-types';
+import Chip from '@mui/material/Chip';
 
 // MUI Components
 import Box from '@mui/material/Box';
@@ -57,7 +59,7 @@ function TransactionForm() {
     const transactionType = typeFromQuery || 'SALE'; // Default to SALE if not specified
 
     const [formData, setFormData] = useState({
-        party: '',
+        party: null,
         transaction_type: transactionType,
         transaction_date: new Date().toISOString().split('T')[0],
         transaction_time: new Date().toTimeString().split(' ')[0].substring(0, 5), // HH:MM format
@@ -106,10 +108,14 @@ function TransactionForm() {
 
                     const transactionDateTime = new Date(transaction.transaction_date);
                     const dateStr = transactionDateTime.toISOString().split('T')[0];
-                    const timeStr = transactionDateTime.toTimeString().split(' ')[0].substring(0, 5); 
+                    const timeStr = transactionDateTime.toTimeString().split(' ')[0].substring(0, 5);
+
+                    // Find the party object from the parties array
+                    const partyId = typeof transaction.party === 'object' ? transaction.party.id : transaction.party;
+                    const partyObject = (partiesData.results || partiesData).find(p => p.id === partyId) || null;
 
                     const newData = {
-                        party: transaction.party,
+                        party: partyObject,
                         transaction_type: transaction.transaction_type,
                         transaction_date: dateStr,
                         transaction_time: timeStr,
@@ -253,6 +259,7 @@ function TransactionForm() {
 
             const payload = {
                 ...formData,
+                party: formData.party?.id || null,
                 transaction_date: transactionDateTime.toISOString(),
                 shipping_charges: parseFloat(formData.shipping_charges || 0),
                 txn_discount: parseFloat(formData.txn_discount || 0),
@@ -319,8 +326,8 @@ function TransactionForm() {
             <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3 }}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 3, mb: 3 }}>
                     <FormControl fullWidth error={!!errors.party}>
-                        <InputLabel id="party-select-label">Party / Contact *</InputLabel>
-                        <Select
+                        {/* <InputLabel id="party-select-label">Party / Contact *</InputLabel> */}
+                        {/* <Select
                             labelId="party-select-label"
                             id="party"
                             name="party"
@@ -333,39 +340,68 @@ function TransactionForm() {
                             {parties.map(p => (
                                 <MenuItem key={p.id} value={p.id}>{p.name} ({p.party_type})</MenuItem>
                             ))}
-                        </Select>
+                        </Select> */}
                         {errors.party && <Typography color="error" variant="caption">{errors.party}</Typography>}
+
+
+                        <Autocomplete
+                            id="party"
+                            name="party"
+                            value={formData.party}
+                            options={parties}
+                            getOptionLabel={(option) => option?.name || ''}
+                            isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                            onChange={(event, newValue) => {
+                                setFormData(prev => ({ ...prev, party: newValue }));
+                                if (errors.party) {
+                                    setErrors(prev => ({ ...prev, party: '' }));
+                                }
+                            }}
+                            renderInput={(params) => (
+                                <TextField
+                                    {...params}
+                                    label="Select Party"
+                                    required
+                                    error={!!errors.party}
+                                    helperText={errors.party}
+                                    inputProps={{
+                                        ...params.inputProps,
+                                        'aria-label': 'select-party',
+                                    }}
+                                />
+                            )}
+                        />
                     </FormControl>
 
                     <TextField
                         fullWidth
                         label="Date *"
-                            type="date"
-                            name="transaction_date"
-                            value={formData.transaction_date}
-                            onChange={handleChange}
-                            required
+                        type="date"
+                        name="transaction_date"
+                        value={formData.transaction_date}
+                        onChange={handleChange}
+                        required
                         InputLabelProps={{ shrink: true }}
                     />
 
                     <TextField
                         fullWidth
                         label="Time *"
-                            type="time"
-                            name="transaction_time"
-                            value={formData.transaction_time}
-                            onChange={handleChange}
-                            required
+                        type="time"
+                        name="transaction_time"
+                        value={formData.transaction_time}
+                        onChange={handleChange}
+                        required
                         InputLabelProps={{ shrink: true }}
                     />
 
                     <TextField
                         fullWidth
                         label="Reference / Notes"
-                            name="notes"
-                            value={formData.notes}
-                            onChange={handleChange}
-                            placeholder="Optional notes or reference number"
+                        name="notes"
+                        value={formData.notes}
+                        onChange={handleChange}
+                        placeholder="Optional notes or reference number"
                         sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}
                     />
                 </Box>
@@ -394,7 +430,30 @@ function TransactionForm() {
                                     <TableRow key={index}>
                                         <TableCell>
                                             <FormControl fullWidth size="small">
-                                                <Select
+                                                <Autocomplete
+                                                    value={selectedItem || null}
+                                                    options={allItems}
+                                                    getOptionLabel={(option) => option?.name || ''}
+                                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                                    onChange={(event, newValue) => {
+                                                        const newId = newValue ? newValue.id : ''
+                                                        handleItemChange(index, 'item', newId)
+                                                    }}
+                                                    sx={{ width: 300 }}
+                                                    renderInput={(params) => (
+                                                        <TextField
+                                                            {...params}
+                                                            label="Select Item"
+                                                            required
+                                                            size="small"
+                                                            inputProps={{
+                                                                ...params.inputProps,
+                                                                'aria-label': `select-item-${index}`,
+                                                            }}
+                                                        />
+                                                    )}
+                                                />
+                                                {/* <Select
                                             value={item.item}
                                             onChange={(e) => handleItemChange(index, 'item', e.target.value)}
                                                     displayEmpty
@@ -404,7 +463,7 @@ function TransactionForm() {
                                             {allItems.map(i => (
                                                         <MenuItem key={i.id} value={i.id}>{i.name}</MenuItem>
                                                     ))}
-                                                </Select>
+                                                </Select> */}
                                             </FormControl>
                                         </TableCell>
                                         <TableCell>
@@ -428,14 +487,10 @@ function TransactionForm() {
                                             <TextField
                                                 fullWidth
                                                 size="small"
-                                            type="number"
-                                            value={item.quantity}
-                                            onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                                                inputProps={{ step: "0.01", min: "0.01" }}
-                                            required
-                                                InputProps={{
-                                                    endAdornment: itemUnit && <InputAdornment position="end">{itemUnit}</InputAdornment>,
-                                                }}
+                                                type="number"
+                                                value={item.quantity}
+                                                onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                                                required
                                             />
                                         </TableCell>
                                         <TableCell>
@@ -445,7 +500,6 @@ function TransactionForm() {
                                                 type="number"
                                                 value={item.rate}
                                                 onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
-                                                inputProps={{ step: "0.01" }}
                                                 InputProps={{
                                                     startAdornment: <InputAdornment position="start">₹</InputAdornment>,
                                                 }}
@@ -455,9 +509,9 @@ function TransactionForm() {
                                             <TextField
                                                 fullWidth
                                                 size="small"
-                                            type="number"
-                                            value={item.discount}
-                                            onChange={(e) => handleItemChange(index, 'discount', e.target.value)}
+                                                type="number"
+                                                value={item.discount}
+                                                onChange={(e) => handleItemChange(index, 'discount', e.target.value)}
                                                 inputProps={{ step: "0.01" }}
                                                 InputProps={{
                                                     startAdornment: <InputAdornment position="start">₹</InputAdornment>,
@@ -487,9 +541,9 @@ function TransactionForm() {
                             <Typography variant="subtitle2">Shipping Charges:</Typography>
                             <TextField
                                 size="small"
-                                    name="shipping_charges"
-                                    value={formData.shipping_charges}
-                                    onChange={handleChange}
+                                name="shipping_charges"
+                                value={formData.shipping_charges}
+                                onChange={handleChange}
                                 type="number"
                                 inputProps={{ step: "0.01", min: "0" }}
                                 InputProps={{
@@ -502,9 +556,9 @@ function TransactionForm() {
                             <Typography variant="subtitle2">Transaction Discount:</Typography>
                             <TextField
                                 size="small"
-                                    name="txn_discount"
-                                    value={formData.txn_discount}
-                                    onChange={handleChange}
+                                name="txn_discount"
+                                value={formData.txn_discount}
+                                onChange={handleChange}
                                 type="number"
                                 inputProps={{ step: "0.01", min: "0" }}
                                 InputProps={{
@@ -525,12 +579,12 @@ function TransactionForm() {
                             <TextField
                                 fullWidth
                                 size="small"
-                                        name="paid_amount"
-                                        value={formData.paid_amount}
-                                        onChange={(e) => {
-                                            handleChange(e);
-                                            if (autofillPaid) setAutofillPaid(false);
-                                        }}
+                                name="paid_amount"
+                                value={formData.paid_amount}
+                                onChange={(e) => {
+                                    handleChange(e);
+                                    if (autofillPaid) setAutofillPaid(false);
+                                }}
                                 type="number"
                                 inputProps={{ step: "0.01", min: "0" }}
                                 InputProps={{
@@ -670,11 +724,11 @@ function BatchSplitModal({ item, availableBatches, onClose, onSave, transactionT
                             <TextField
                                 fullWidth
                                 size="small"
-                                    placeholder="Enter new batch number"
-                                    value={newBatchNumber}
-                                    onChange={(e) => setNewBatchNumber(e.target.value)}
+                                placeholder="Enter new batch number"
+                                value={newBatchNumber}
+                                onChange={(e) => setNewBatchNumber(e.target.value)}
                                 sx={{ mt: 1 }}
-                                />
+                            />
                         )}
                     </Box>
                 )}
@@ -698,14 +752,14 @@ function BatchSplitModal({ item, availableBatches, onClose, onSave, transactionT
                                                 <TableCell>
                                                     <FormControl fullWidth size="small">
                                                         <Select
-                                                value={detail.batch}
-                                                onChange={(e) => updateDetail(idx, 'batch', e.target.value)}
+                                                            value={detail.batch}
+                                                            onChange={(e) => updateDetail(idx, 'batch', e.target.value)}
                                                             displayEmpty
-                                            >
+                                                        >
                                                             <MenuItem value=""><em>Select Batch</em></MenuItem>
-                                                {availableBatches.map(b => (
+                                                            {availableBatches.map(b => (
                                                                 <MenuItem key={b.batch} value={b.batch}>
-                                                        {b.batch_number} (Stock: {b.current_stock})
+                                                                    {b.batch_number} (Stock: {b.current_stock})
                                                                 </MenuItem>
                                                             ))}
                                                         </Select>
@@ -715,9 +769,9 @@ function BatchSplitModal({ item, availableBatches, onClose, onSave, transactionT
                                                     <TextField
                                                         fullWidth
                                                         size="small"
-                                                type="number"
-                                                value={detail.quantity}
-                                                onChange={(e) => updateDetail(idx, 'quantity', e.target.value)}
+                                                        type="number"
+                                                        value={detail.quantity}
+                                                        onChange={(e) => updateDetail(idx, 'quantity', e.target.value)}
                                                         inputProps={{ step: "0.01" }}
                                                     />
                                                 </TableCell>
@@ -746,13 +800,13 @@ function BatchSplitModal({ item, availableBatches, onClose, onSave, transactionT
             <DialogActions>
                 <MuiButton onClick={onClose} variant="outlined" color="secondary" startIcon={<CancelIcon />}>Cancel</MuiButton>
                 <MuiButton
-                        onClick={handleSave}
+                    onClick={handleSave}
                     variant="contained"
                     color="primary"
                     disabled={!showNewBatchInput && (isMismatch || details.some(d => !d.batch || d.quantity <= 0))}
                     startIcon={<SaveIcon />}
-                    >
-                        Apply Batches
+                >
+                    Apply Batches
                 </MuiButton>
             </DialogActions>
         </Dialog>

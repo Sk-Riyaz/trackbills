@@ -38,7 +38,9 @@ function ItemList() {
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [filter, setFilter] = useState({
+        search: ''
+    });
 
     // Modal states
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -47,13 +49,13 @@ function ItemList() {
 
     useEffect(() => {
         fetchItems();
-    }, []);
+    }, [filter]);
 
-    const fetchItems = async (search = '') => {
+    const fetchItems = async () => {
         try {
             setLoading(true);
             setError(null);
-            const data = await itemService.getItems(search);
+            const data = await itemService.getItems(filter.search || undefined);
             setItems(data.results || data);
         } catch (err) {
             setError(err.response?.data?.detail || 'Failed to load items');
@@ -63,10 +65,6 @@ function ItemList() {
         }
     };
 
-    const handleSearch = (e) => {
-        e.preventDefault();
-        fetchItems(searchTerm);
-    };
 
     const handleDeleteClick = (item) => {
         setSelectedItem(item);
@@ -78,7 +76,7 @@ function ItemList() {
             await itemService.deleteItem(selectedItem.id);
             setDeleteModalOpen(false);
             setSelectedItem(null);
-            fetchItems(searchTerm);
+            fetchItems();
         } catch (err) {
             alert('Failed to delete item: ' + (err.response?.data?.detail || err.message));
         }
@@ -138,22 +136,22 @@ function ItemList() {
             </Box>
 
             {/* Search Bar */}
-            <Box component="form" onSubmit={handleSearch} sx={{ display: 'flex', gap: 1, mb: 3 }}>
+            <Box sx={{ display: 'flex', gap: 3, mb: 3 }}>
                 <TextField
                     fullWidth
                     variant="outlined"
                     placeholder="Search by name or code..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    InputProps={{
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon />
-                            </InputAdornment>
-                        ),
-                    }}
+                    value={filter.search}
+                    onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+                    // InputProps={{
+                    //     startAdornment: (
+                    //         <InputAdornment position="start">
+                    //             <SearchIcon />
+                    //         </InputAdornment>
+                    //     ),
+                    // }}
                 />
-                <MuiButton type="submit" variant="contained" color="primary">
+                {/* <MuiButton type="submit" variant="contained" color="primary">
                     Search
                 </MuiButton>
                 <MuiButton
@@ -166,7 +164,7 @@ function ItemList() {
                     }}
                 >
                     Clear
-                </MuiButton>
+                </MuiButton> */}
             </Box>
 
             {error && (
