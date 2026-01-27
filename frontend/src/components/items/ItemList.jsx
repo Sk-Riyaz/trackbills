@@ -151,20 +151,6 @@ function ItemList() {
                     //     ),
                     // }}
                 />
-                {/* <MuiButton type="submit" variant="contained" color="primary">
-                    Search
-                </MuiButton>
-                <MuiButton
-                    type="button"
-                    variant="outlined"
-                    color="secondary"
-                    onClick={() => {
-                        setSearchTerm('');
-                        fetchItems('');
-                    }}
-                >
-                    Clear
-                </MuiButton> */}
             </Box>
 
             {error && (

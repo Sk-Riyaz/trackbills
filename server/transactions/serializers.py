@@ -1,5 +1,6 @@
 from typing import List, Dict
 
+from django.db import transaction
 from rest_framework import serializers
 from trackbills.serializers import BaseModelSerializer
 from .models import Transaction, TransactionItem
@@ -84,32 +85,45 @@ class TransactionCreateSerializer(BaseModelSerializer):
         if not items_data:
             raise serializers.ValidationError("Transaction must have at least one item")
 
-        # Use service layer to create transaction with stock updates
-        transaction = TransactionService.create_transaction(
-            party=validated_data['party'],
-            transaction_type=validated_data['transaction_type'],
-            items_data=items_data,
-            transaction_date=validated_data.get('transaction_date'),
-            notes=validated_data.get('notes', ''),
-            shipping_charges=validated_data.get('shipping_charges', 0),
-            txn_discount=validated_data.get('txn_discount', 0),
-            paid_amount=validated_data.get('paid_amount', 0),
-        )
+        with transaction.atomic():
+            # Use service layer to create transaction with stock updates
+            txn = TransactionService.create_transaction(
+                party=validated_data['party'],
+                transaction_type=validated_data['transaction_type'],
+                items_data=items_data,
+                transaction_date=validated_data.get('transaction_date'),
+                notes=validated_data.get('notes', ''),
+                shipping_charges=validated_data.get('shipping_charges', 0),
+                txn_discount=validated_data.get('txn_discount', 0),
+                paid_amount=validated_data.get('paid_amount', 0),
+            )
 
-        return transaction
+        return txn
 
-    def update(self, instance, validated_data):
+    def update(self, instance: Transaction, validated_data):
         items_data = validated_data.pop('items', None)
 
-        # Update transaction header
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-        instance.save()
+        old_due = instance.total_amount - instance.paid_amount
 
-        if items_data is not None:
-            # Use service layer to update items with proper stock management
-            TransactionService.update_transaction_items(instance, items_data)
+        with transaction.atomic():
+            # Update transaction header
+            for attr, value in validated_data.items():
+                setattr(instance, attr, value)
+            instance.save()
 
-        instance.calculate_total()
+            if items_data:
+                # Use service layer to update items with proper stock management
+                TransactionService.update_transaction_items(instance, items_data)
+            else:
+                # If items aren't updated, calculate total here to capture changes in discount/shipping
+                # and update party balance manually
+                instance.calculate_total()
+
+            new_total_amount = instance.total_amount
+            new_due = new_total_amount - validated_data['paid_amount']
+            due = new_due - old_due
+            if due != 0:
+                TransactionService._update_party_balance(instance.party, due, instance.transaction_type)
+
         return instance
 

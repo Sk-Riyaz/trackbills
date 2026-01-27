@@ -6,7 +6,7 @@ import logging
 from typing import List, Dict, Optional
 from decimal import Decimal
 from django.db import transaction
-from django.db.models import QuerySet
+from django.utils import timezone
 
 from .models import Transaction, TransactionItem
 from items.models import Item, Batch, ItemBatch
@@ -44,44 +44,48 @@ class TransactionService:
         Returns:
             Created Transaction instance
         """
-        with transaction.atomic():
-            # Create transaction header
-            txn_data = {
-                'party': party,
-                'transaction_type': transaction_type,
-                'notes': notes,
-                'shipping_charges': shipping_charges,
-                'txn_discount': txn_discount,
-                'paid_amount': paid_amount,
-            }
+        # Create transaction header
+        txn_data = {
+            'party': party,
+            'transaction_type': transaction_type,
+            'notes': notes,
+            'shipping_charges': shipping_charges,
+            'txn_discount': txn_discount,
+            'paid_amount': paid_amount,
+        }
 
-            # Only add transaction_date if explicitly provided
-            if transaction_date is not None:
-                txn_data['transaction_date'] = transaction_date
+        # Only add transaction_date if explicitly provided
+        if transaction_date is not None:
+            txn_data['transaction_date'] = transaction_date
 
-            txn = Transaction.objects.create(**txn_data)
+        txn = Transaction.objects.create(**txn_data)
 
-            # Create transaction items and update stock
-            for item_data in items_data:
-                batch_details = item_data.pop('batch_details', [])
-                batch_number = item_data.pop('batch_number', None)
+        # Create transaction items and update stock
+        for item_data in items_data:
+            batch_details = item_data.pop('batch_details', [])
+            batch_number = item_data.pop('batch_number', None)
 
-                if batch_details:
-                    # Multiple batch splits for this item
-                    TransactionService._create_batch_splits(
-                        txn, item_data, batch_details
-                    )
-                else:
-                    # Single item/batch
-                    TransactionService._create_single_item(
-                        txn, item_data, batch_number
-                    )
+            if batch_details:
+                # Multiple batch splits for this item
+                TransactionService._create_batch_splits(
+                    txn, item_data, batch_details
+                )
+            else:
+                # Single item/batch
+                TransactionService._create_single_item(
+                    txn, item_data, batch_number
+                )
 
-            # Calculate and update total
-            txn.calculate_total()
+        # Calculate and update total
+        txn.calculate_total()
 
-            logger.info(f"Created transaction {txn.transaction_number} with {txn.items.count()} items")
-            return txn
+        balance = txn.total_amount - paid_amount
+
+        # Update party balance (created transaction adds full amount)
+        TransactionService._update_party_balance(txn.party, balance, txn.transaction_type)
+
+        logger.info(f"Created transaction {txn.transaction_number} with {txn.items.count()} items")
+        return txn
 
     @staticmethod
     def _create_batch_splits(
@@ -142,7 +146,7 @@ class TransactionService:
     @staticmethod
     def update_transaction_items(
         txn: Transaction,
-        items_data: List[Dict]
+        items_data: List[Dict],
     ):
         """
         Update transaction items with differential stock changes.
@@ -152,46 +156,45 @@ class TransactionService:
         2. Deletes removed items (reverses their stock)
         3. Creates new items (applies their stock)
         """
-        with transaction.atomic():
-            # Build map of new items
-            new_items_map = TransactionService._build_items_map(txn, items_data)
+        # Build map of new items
+        new_items_map = TransactionService._build_items_map(txn, items_data)
 
-            # Get existing items
-            existing_items = list(txn.items.all())
-            existing_items_map = {
-                (item.item.id, item.batch.id if item.batch else None): item
-                for item in existing_items
-            }
+        # Get existing items
+        existing_items = list(txn.items.all())
+        existing_items_map = {
+            (item.item.id, item.batch.id if item.batch else None): item
+            for item in existing_items
+        }
 
-            existing_keys = set(existing_items_map.keys())
-            new_keys = set(new_items_map.keys())
+        existing_keys = set(existing_items_map.keys())
+        new_keys = set(new_items_map.keys())
 
-            keys_to_update = existing_keys & new_keys
-            keys_to_delete = existing_keys - new_keys
-            keys_to_create = new_keys - existing_keys
+        keys_to_update = existing_keys & new_keys
+        keys_to_delete = existing_keys - new_keys
+        keys_to_create = new_keys - existing_keys
 
-            # Update existing items with differential changes
-            for key in keys_to_update:
-                old_item = existing_items_map[key]
-                new_data = new_items_map[key]
-                TransactionService._update_item(old_item, new_data, txn)
+        # Update existing items with differential changes
+        for key in keys_to_update:
+            old_item = existing_items_map[key]
+            new_data = new_items_map[key]
+            TransactionService._update_item(old_item, new_data, txn)
 
-            # Delete removed items
-            for key in keys_to_delete:
-                old_item = existing_items_map[key]
-                TransactionService._delete_item(old_item)
+        # Delete removed items
+        for key in keys_to_delete:
+            old_item = existing_items_map[key]
+            TransactionService._delete_item(old_item)
 
-            # Create new items
-            for key in keys_to_create:
-                new_data = new_items_map[key]
-                TransactionService._create_item_from_data(txn, new_data)
+        # Create new items
+        for key in keys_to_create:
+            new_data = new_items_map[key]
+            TransactionService._create_item_from_data(txn, new_data)
 
-            # Recalculate transaction total
-            txn.calculate_total()
+        # Recalculate transaction total
+        txn.calculate_total()
 
-            logger.info(f"Updated transaction {txn.transaction_number}: "
-                       f"{len(keys_to_update)} updated, {len(keys_to_delete)} deleted, "
-                       f"{len(keys_to_create)} created")
+        logger.info(f"Updated transaction {txn.transaction_number}: "
+                   f"{len(keys_to_update)} updated, {len(keys_to_delete)} deleted, "
+                   f"{len(keys_to_create)} created")
 
     @staticmethod
     def _build_items_map(txn: Transaction, items_data: List[Dict]) -> Dict:
@@ -443,3 +446,46 @@ class TransactionService:
 
             txn.calculate_total()
             logger.info(f"Deleted all items from transaction {txn.transaction_number}")
+
+    @staticmethod
+    def soft_delete_transaction(txn: Transaction):
+        """
+        Soft delete a transaction:
+        1. Remove all items (reverses stock)
+        2. Reverse party balance
+        3. Mark as deleted
+        """
+        with transaction.atomic():
+            # 1. Remove all items (reverses stock)
+            # We use update_transaction_items with empty list to clear items properly
+            TransactionService.update_transaction_items(txn, [])
+
+            # 2. Reverse party balance (subtract the total amount)
+            # We don't need to update party balance as we are assuming the implicit
+            # reversal of money by the vendor to the party i.e., vendor has already returned
+            # paid amount and received the goods leading to removal of transaction
+
+            # 3. Mark as deleted
+            txn.is_deleted = True
+            txn.deleted_at = timezone.now()
+            txn.save(update_fields=['is_deleted', 'deleted_at'])
+
+            logger.info(f"Soft deleted transaction {txn.transaction_number}")
+
+    @staticmethod
+    def _update_party_balance(party, amount: Decimal, transaction_type: str):
+        """
+        Update party balance based on transaction type.
+
+        Signal Logic was:
+        - Purchase: party.balance -= amount (We owe more negative? or We paid?)
+          (If diff is positive (total increased), balance decreases. So Purchase = Negative balance impact.)
+        - Sale: party.balance += amount (They owe us more)
+        """
+        if transaction_type == 'PURCHASE':
+            party.balance -= amount
+        else:  # SALE
+            party.balance += amount
+
+        party.save(update_fields=['balance'])
+        logger.info(f"Updated balance for {party.name} by {amount} ({transaction_type}). New balance: {party.balance}")

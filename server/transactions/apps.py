@@ -7,4 +7,4 @@ class TransactionsConfig(AppConfig):
 
     def ready(self):
         """Import signals when app is ready"""
-        import transactions.signals
+        pass
