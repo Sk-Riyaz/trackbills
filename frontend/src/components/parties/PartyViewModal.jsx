@@ -1,7 +1,29 @@
-import Modal from '../commons/Modal.jsx';
-import './PartyViewModal.css';
+import Modal from '../ui/Modal.jsx'; // Using the MUI-wrapped Modal
+import PropTypes from 'prop-types';
+import { useNavigate } from 'react-router-dom';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import MuiButton from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Avatar from '@mui/material/Avatar';
+import Divider from '@mui/material/Divider';
+import { useTheme } from '@mui/material/styles';
+
+// Icons
+import EmailIcon from '@mui/icons-material/Email';
+import PhoneIcon from '@mui/icons-material/Phone';
+import EditIcon from '@mui/icons-material/Edit';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
+
+// Removed import './PartyViewModal.css';
 
 function PartyViewModal({ isOpen, onClose, party }) {
+    const navigate = useNavigate();
+    const theme = useTheme();
+
     if (!party) return null;
 
     const formatAddress = (address) => {
@@ -22,19 +44,19 @@ function PartyViewModal({ isOpen, onClose, party }) {
         if (balance > 0) {
             return {
                 status: 'To Receive',
-                className: 'balance-positive',
+                color: 'success',
                 icon: '💰'
             };
         } else if (balance < 0) {
             return {
                 status: 'To Pay',
-                className: 'balance-negative',
+                color: 'error',
                 icon: '💸'
             };
         } else {
             return {
                 status: 'Balanced',
-                className: 'balance-zero',
+                color: 'info',
                 icon: '✅'
             };
         }
@@ -44,110 +66,144 @@ function PartyViewModal({ isOpen, onClose, party }) {
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Party Details" size="large">
-            <div className="party-view-content">
+            <Box sx={{ p: 2 }}>
                 {/* Header Section */}
-                <div className="party-view-header">
-                    <div className="party-avatar">
-                        <span>{party.name?.[0]?.toUpperCase() || '?'}</span>
-                    </div>
-                    <div className="party-main-info">
-                        <h2>{party.name}</h2>
-                        <div className="party-meta">
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                    <Avatar sx={{ bgcolor: theme.palette.primary.main, width: 60, height: 60, mr: 2, fontSize: '2rem' }}>
+                        {party.name?.[0]?.toUpperCase() || '?'}
+                    </Avatar>
+                    <Box>
+                        <Typography variant="h5" component="h2" gutterBottom>{party.name}</Typography>
+                        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
                             {party.email && (
-                                <span className="meta-item">
-                                    <span className="meta-icon">📧</span>
-                                    {party.email}
-                                </span>
+                                <Chip
+                                    icon={<EmailIcon />}
+                                    label={party.email}
+                                    variant="outlined"
+                                    size="small"
+                                />
                             )}
                             {party.contact_no && (
-                                <span className="meta-item">
-                                    <span className="meta-icon">📱</span>
-                                    {party.contact_no}
-                                </span>
+                                <Chip
+                                    icon={<PhoneIcon />}
+                                    label={party.contact_no}
+                                    variant="outlined"
+                                    size="small"
+                                />
                             )}
-                        </div>
-                    </div>
-                </div>
+                        </Box>
+                    </Box>
+                </Box>
 
                 {/* Balance Section */}
-                <div className={`balance-section ${balanceInfo.className}`}>
-                    <div className="balance-icon">{balanceInfo.icon}</div>
-                    <div className="balance-info">
-                        <div className="balance-label">{balanceInfo.status}</div>
-                        <div className="balance-amount">₹{Math.abs(party.balance || 0).toFixed(2)}</div>
-                    </div>
-                </div>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        bgcolor: `${balanceInfo.color}.light`,
+                        color: `${balanceInfo.color}.dark`,
+                        p: 2,
+                        borderRadius: theme.shape.borderRadius,
+                        mb: 3,
+                    }}
+                >
+                    <Typography variant="h4" sx={{ mr: 2 }}>{balanceInfo.icon}</Typography>
+                    <Box>
+                        <Typography variant="subtitle1">{balanceInfo.status}</Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 'bold' }}>₹{Math.abs(parseFloat(party.balance || 0)).toFixed(2)}</Typography>
+                    </Box>
+                </Box>
 
                 {/* Details Grid */}
-                <div className="details-grid">
-                    <div className="detail-section">
-                        <h3 className="section-title">💼 Financial Information</h3>
-                        <div className="detail-row">
-                            <span className="detail-label">Credit Limit:</span>
-                            <span className="detail-value">₹{parseFloat(party.credit_limit || 0).toFixed(2)}</span>
-                        </div>
-                        <div className="detail-row">
-                            <span className="detail-label">Opening Balance:</span>
-                            <span className="detail-value">₹{parseFloat(party.opening_balance || 0).toFixed(2)}</span>
-                        </div>
-                        <div className="detail-row">
-                            <span className="detail-label">Current Balance:</span>
-                            <span className="detail-value">₹{parseFloat(party.balance || 0).toFixed(2)}</span>
-                        </div>
-                    </div>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3, mb: 3 }}>
+                    <Box>
+                        <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <AccountBalanceWalletIcon fontSize="small" /> Financial Information
+                        </Typography>
+                        <Box sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle2">Credit Limit:</Typography>
+                            <Typography variant="body1">₹{parseFloat(party.credit_limit || 0).toFixed(2)}</Typography>
+                        </Box>
+                        <Box sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle2">Opening Balance:</Typography>
+                            <Typography variant="body1">₹{parseFloat(party.opening_balance || 0).toFixed(2)}</Typography>
+                        </Box>
+                        <Box sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle2">Current Balance:</Typography>
+                            <Typography variant="body1">₹{parseFloat(party.balance || 0).toFixed(2)}</Typography>
+                        </Box>
+                    </Box>
 
-                    <div className="detail-section">
-                        <h3 className="section-title">🏢 Business Details</h3>
-                        <div className="detail-row">
-                            <span className="detail-label">GSTIN:</span>
-                            <span className="detail-value">{party.gstin || 'N/A'}</span>
-                        </div>
-                        <div className="detail-row">
-                            <span className="detail-label">Created:</span>
-                            <span className="detail-value">
+                    <Box>
+                        <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <LocationOnIcon fontSize="small" /> Business Details
+                        </Typography>
+                        <Box sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle2">GSTIN:</Typography>
+                            <Typography variant="body1">{party.gstin || 'N/A'}</Typography>
+                        </Box>
+                        <Box sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle2">Created:</Typography>
+                            <Typography variant="body1">
                                 {party.created_at ? new Date(party.created_at).toLocaleDateString() : 'N/A'}
-                            </span>
-                        </div>
-                        <div className="detail-row">
-                            <span className="detail-label">Updated:</span>
-                            <span className="detail-value">
+                            </Typography>
+                        </Box>
+                        <Box sx={{ mb: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle2">Updated:</Typography>
+                            <Typography variant="body1">
                                 {party.updated_at ? new Date(party.updated_at).toLocaleDateString() : 'N/A'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                            </Typography>
+                        </Box>
+                    </Box>
+                </Box>
 
                 {/* Address Sections */}
-                <div className="address-sections">
-                    <div className="address-section">
-                        <h3 className="section-title">📍 Primary Address</h3>
-                        <p className="address-text">{formatAddress(party.address_data)}</p>
-                    </div>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3, mb: 3 }}>
+                    <Box>
+                        <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <LocationOnIcon fontSize="small" /> Primary Address
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">{formatAddress(party.address_data)}</Typography>
+                    </Box>
 
                     {party.billing_address_data && (
-                        <div className="address-section">
-                            <h3 className="section-title">🧾 Billing Address</h3>
-                            <p className="address-text">{formatAddress(party.billing_address_data)}</p>
-                        </div>
+                        <Box>
+                            <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <LocationOnIcon fontSize="small" /> Billing Address
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">{formatAddress(party.billing_address_data)}</Typography>
+                        </Box>
                     )}
-                </div>
+                </Box>
+
+                <Divider sx={{ my: 3 }} />
 
                 {/* Action Buttons */}
-                <div className="modal-actions">
-                    <button className="btn btn-secondary" onClick={onClose}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                    <MuiButton variant="outlined" color="secondary" onClick={onClose}>
                         Close
-                    </button>
-                    <button className="btn btn-create" onClick={() => {
-                        onClose();
-                        window.location.href = `/parties/${party.id}/edit`;
-                    }}>
-                        <span className="btn-icon">✏️</span>
+                    </MuiButton>
+                    <MuiButton
+                        variant="contained"
+                        color="primary"
+                        onClick={() => {
+                            onClose();
+                            navigate(`/parties/${party.id}/edit`);
+                        }}
+                        startIcon={<EditIcon />}
+                    >
                         Edit Party
-                    </button>
-                </div>
-            </div>
+                    </MuiButton>
+                </Box>
+            </Box>
         </Modal>
     );
 }
+
+PartyViewModal.propTypes = {
+    isOpen: PropTypes.bool.isRequired,
+    onClose: PropTypes.func.isRequired,
+    party: PropTypes.object,
+};
 
 export default PartyViewModal;

@@ -4,11 +4,11 @@ from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
-from django.utils import timezone
-from .models import Transaction, TransactionItem
+from .models import Transaction
 from .serializers import TransactionSerializer, TransactionListSerializer, TransactionCreateSerializer
 from manufacturing.models import StockLedger
 from manufacturing.serializers import StockLedgerSerializer
+from .services import TransactionService
 
 
 class TransactionViewSet(viewsets.ModelViewSet):
@@ -98,6 +98,10 @@ class TransactionViewSet(viewsets.ModelViewSet):
             )
         }
     )
+    def perform_destroy(self, instance):
+        """Override standard delete to use soft delete logic"""
+        TransactionService.soft_delete_transaction(instance)
+
     @action(detail=True, methods=['post'])
     def soft_delete(self, request, pk=None):
         """Soft delete a transaction (reverses stock changes)"""
@@ -109,12 +113,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Delete all items - this will trigger the delete() method which reverses stock
-        transaction.items.all().delete()
-
-        transaction.is_deleted = True
-        transaction.deleted_at = timezone.now()
-        transaction.save()
+        TransactionService.soft_delete_transaction(transaction)
 
         return Response({'detail': 'Transaction soft deleted successfully'})
 
@@ -149,7 +148,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
         item_id = request.query_params.get('item_id')
         if not item_id:
             return Response({'detail': 'item_id query parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         queryset = StockLedger.objects.filter(item_id=item_id).order_by('-date')
         serializer = StockLedgerSerializer(queryset, many=True)
         return Response(serializer.data)

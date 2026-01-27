@@ -1,7 +1,24 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import transactionService from '../../services/transactionService';
-import './TransactionList.css';
+import MuiButton from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import CircularProgress from '@mui/material/CircularProgress';
+import Typography from '@mui/material/Typography';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import TableContainer from '@mui/material/TableContainer';
+import Table from '@mui/material/Table';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableBody from '@mui/material/TableBody';
+
+// Removed import './TransactionList.css';
 
 function TransactionList() {
     const [transactions, setTransactions] = useState([]);
@@ -55,100 +72,114 @@ function TransactionList() {
     };
 
     return (
-        <div className="transaction-list-container">
-            <div className="list-header">
-                <div>
-                    <h1>💰 Transactions</h1>
-                    <p>Track all your purchases and sales record</p>
-                </div>
-                <div className="header-actions">
-                    <button
+        <Box sx={{ p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Box>
+                    <Typography variant="h4" component="h1" gutterBottom>💰 Transactions</Typography>
+                    <Typography variant="body1">Track all your purchases and sales record</Typography>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                    <MuiButton
                         onClick={() => navigate('/transactions/purchases/new?type=purchase')}
-                        className="btn btn-purchase"
+                        variant="contained"
+                        color="primary"
+                        startIcon={<span>📥</span>}
                     >
-                        📥 Add Purchase
-                    </button>
-                    <button
+                        Add Purchase
+                    </MuiButton>
+                    <MuiButton
                         onClick={() => navigate('/transactions/sales/new?type=sale')}
-                        className="btn btn-sale"
+                        variant="contained"
+                        color="success"
+                        startIcon={<span>📤</span>}
                     >
-                        📤 Add Sale
-                    </button>
-                </div>
-            </div>
+                        Add Sale
+                    </MuiButton>
+                </Box>
+            </Box>
 
-            <div className="filters-bar">
-                <div className="search-box">
-                    <span>🔍</span>
-                    <input
-                        type="text"
-                        placeholder="Search by number or party..."
-                        value={filter.search}
-                        onChange={(e) => setFilter({ ...filter, search: e.target.value })}
-                    />
-                </div>
-                <div className="filter-group">
-                    <select
+            <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
+                <TextField
+                    fullWidth
+                    label="Search by number or party..."
+                    variant="outlined"
+                    value={filter.search}
+                    onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+                />
+                <FormControl variant="outlined" sx={{ minWidth: 120 }}>
+                    <InputLabel>Type</InputLabel>
+                    <Select
                         value={filter.type}
                         onChange={(e) => setFilter({ ...filter, type: e.target.value })}
+                        label="Type"
                     >
-                        <option value="">All Types</option>
-                        <option value="PURCHASE">Purchases</option>
-                        <option value="SALE">Sales</option>
-                    </select>
-                </div>
-            </div>
+                        <MenuItem value=""><em>All Types</em></MenuItem>
+                        <MenuItem value="PURCHASE">Purchases</MenuItem>
+                        <MenuItem value="SALE">Sales</MenuItem>
+                    </Select>
+                </FormControl>
+            </Box>
 
             {loading ? (
-                <div className="loading-state">
-                    <div className="spinner"></div>
-                    <p>Loading transactions...</p>
-                </div>
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
+                    <CircularProgress />
+                    <Typography variant="h6" sx={{ ml: 2 }}>Loading transactions...</Typography>
+                </Box>
             ) : error ? (
-                <div className="error-state">
-                    <p>{error}</p>
-                    <button onClick={fetchTransactions}>Retry</button>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 200, color: 'error.main' }}>
+                    <Typography variant="h6">{error}</Typography>
+                    <MuiButton onClick={fetchTransactions} variant="outlined" color="error" sx={{ mt: 2 }}>Retry</MuiButton>
+                </Box>
             ) : transactions.length === 0 ? (
-                <div className="empty-state">
-                    <p>No transactions found</p>
-                    <small>Try adjusting your filters or add a new transaction</small>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 200, color: 'text.secondary' }}>
+                    <Typography variant="h6">No transactions found</Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>Try adjusting your filters or add a new transaction</Typography>
+                </Box>
             ) : (
-                <div className="table-responsive">
-                    <table className="transaction-table">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Number</th>
-                                <th>Party</th>
-                                <th>Type</th>
-                                <th className="text-right">Total</th>
-                                <th className="text-right">Paid</th>
-                                <th>Items</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <TableContainer component={Paper}>
+                    <Table sx={{ minWidth: 650 }} aria-label="transaction table">
+                        <TableHead>
+                            <TableRow>
+                                <TableCell>Date</TableCell>
+                                <TableCell>Number</TableCell>
+                                <TableCell>Party</TableCell>
+                                <TableCell>Type</TableCell>
+                                <TableCell align="right">Total</TableCell>
+                                <TableCell align="right">Paid</TableCell>
+                                <TableCell>Items</TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
                             {transactions.map(t => (
-                                <tr key={t.id} className={`${t.transaction_type.toLowerCase()} cursor-pointer`} onClick={() => navigate(`/transactions/${t.id}`)}>
-                                    <td>{formatDate(t.transaction_date)}</td>
-                                    <td className="font-semibold">{t.transaction_number}</td>
-                                    <td>{t.party_name}</td>
-                                    <td>
-                                        <span className={`badge badge-${t.transaction_type.toLowerCase()}`}>
+                                <TableRow
+                                    key={t.id}
+                                    hover
+                                    onClick={() => navigate(`/transactions/${t.id}`)}
+                                    sx={{ cursor: 'pointer' }}
+                                >
+                                    <TableCell>{formatDate(t.transaction_date)}</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold' }}>{t.transaction_number}</TableCell>
+                                    <TableCell>{t.party_name}</TableCell>
+                                    <TableCell>
+                                        <MuiButton
+                                            variant="contained"
+                                            size="small"
+                                            color={t.transaction_type === 'PURCHASE' ? 'primary' : 'success'}
+                                            disableElevation
+                                        >
                                             {t.transaction_type}
-                                        </span>
-                                    </td>
-                                    <td className="text-right font-bold">₹{parseFloat(t.total_amount).toFixed(2)}</td>
-                                    <td className="text-right">₹{parseFloat(t.paid_amount || 0).toFixed(2)}</td>
-                                    <td>{t.item_count} items</td>
-                                </tr>
+                                        </MuiButton>
+                                    </TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: 'bold' }}>₹{parseFloat(t.total_amount).toFixed(2)}</TableCell>
+                                    <TableCell align="right">₹{parseFloat(t.paid_amount || 0).toFixed(2)}</TableCell>
+                                    <TableCell>{t.item_count} items</TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableContainer>
             )}
-        </div>
+        </Box>
     );
 }
 

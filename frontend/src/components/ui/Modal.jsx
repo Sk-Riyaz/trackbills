@@ -1,12 +1,26 @@
 import { useEffect } from 'react';
 import PropTypes from 'prop-types';
-import Button from './Button';
-import './Modal.css';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import IconButton from '@mui/material/IconButton';
+import CloseIcon from '@mui/icons-material/Close';
+import { styled } from '@mui/material/styles';
+
+// Styled DialogTitle to include close button
+const BootstrapDialogTitle = styled(DialogTitle)(({ theme }) => ({
+  margin: 0,
+  padding: theme.spacing(2),
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+}));
 
 /**
  * Modal Component
  * 
- * Accessible modal dialog with backdrop and customizable content
+ * Accessible modal dialog with backdrop and customizable content, now powered by MUI Dialog.
  */
 function Modal({
     isOpen,
@@ -14,77 +28,51 @@ function Modal({
     title,
     children,
     footer,
-    size = 'md',
+    size = 'md', // Mapped to maxWidth prop of MUI Dialog
     showCloseButton = true,
     closeOnBackdrop = true,
-    className = ''
+    className = '',
+    ...rest
 }) {
-    // Close on Escape key
-    useEffect(() => {
-        const handleEscape = (e) => {
-            if (e.key === 'Escape' && isOpen) {
-                onClose();
-            }
-        };
-
-        if (isOpen) {
-            document.addEventListener('keydown', handleEscape);
-            document.body.style.overflow = 'hidden';
-        }
-
-        return () => {
-            document.removeEventListener('keydown', handleEscape);
-            document.body.style.overflow = '';
-        };
-    }, [isOpen, onClose]);
-
-    if (!isOpen) return null;
-
-    const modalClasses = [
-        'modal-content',
-        `modal-${size}`,
-        className
-    ].filter(Boolean).join(' ');
-
-    const handleBackdropClick = (e) => {
-        if (closeOnBackdrop && e.target === e.currentTarget) {
-            onClose();
-        }
+    const maxWidthMapping = {
+        'sm': 'xs',
+        'md': 'sm',
+        'lg': 'md',
+        'xl': 'lg',
+        'full': 'xl',
     };
 
+    const muiMaxWidth = maxWidthMapping[size] || 'sm';
+
     return (
-        <div className="modal-backdrop" onClick={handleBackdropClick}>
-            <div className={modalClasses} role="dialog" aria-modal="true">
-                {/* Modal Header */}
-                {(title || showCloseButton) && (
-                    <div className="modal-header">
-                        {title && <h2 className="modal-title">{title}</h2>}
-                        {showCloseButton && (
-                            <button
-                                type="button"
-                                className="modal-close"
-                                onClick={onClose}
-                                aria-label="Close modal"
-                            >
-                                ✕
-                            </button>
-                        )}
-                    </div>
-                )}
-
-                {/* Modal Body */}
-                <div className="modal-body">
-                    {children}
-                </div>
-
-                {/* Modal Footer */}
-                {footer && (
-                    <div className="modal-footer">
-                        {footer}
-                    </div>
-                )}
-            </div>
-        </div>
+        <Dialog
+            onClose={onClose}
+            open={isOpen}
+            maxWidth={muiMaxWidth}
+            fullWidth
+            disableEscapeKeyDown={!closeOnBackdrop}
+            {...rest}
+        >
+            <BootstrapDialogTitle onClose={onClose}>
+                {title}
+                {showCloseButton ? (
+                    <IconButton
+                        aria-label="close"
+                        onClick={onClose}
+                        sx={{
+                            position: 'absolute',
+                            right: 8,
+                            top: 8,
+                            color: (theme) => theme.palette.grey[500],
+                        }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                ) : null}
+            </BootstrapDialogTitle>
+            <DialogContent dividers>{children}</DialogContent>
+            {footer && <DialogActions>{footer}</DialogActions>}
+        </Dialog>
     );
 }
 

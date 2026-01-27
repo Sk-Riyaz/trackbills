@@ -42,7 +42,7 @@ def validate_stock_availability(recipe, quantity):
 
 
 @transaction.atomic
-def manufacture_item(finished_product_id, qty_to_make):
+def manufacture_item(finished_product_id, qty_to_make, production_date=None):
     """
     Process manufacturing of a product based on its recipe.
     1. Validate recipe exists
@@ -53,6 +53,10 @@ def manufacture_item(finished_product_id, qty_to_make):
     try:
         product = Item.objects.get(id=finished_product_id)
         qty_to_make = Decimal(qty_to_make)
+        
+        # Default to today if not provided
+        if not production_date:
+            production_date = timezone.now().date()
 
         if not product.is_manufacturing:
             logger.warning(f"Item {product.name} (ID: {finished_product_id}) is not marked for manufacturing.")
@@ -87,7 +91,8 @@ def manufacture_item(finished_product_id, qty_to_make):
             quantity_to_produce=qty_to_make,
             quantity_produced=qty_to_make,  # Assuming full production
             status='COMPLETED',
-            total_cost=0  # Will calculate below
+            total_cost=0,  # Will calculate below
+            production_date=production_date
         )
 
         # Deduct Ingredients and create StockLedger entries for raw materials
@@ -125,7 +130,8 @@ def manufacture_item(finished_product_id, qty_to_make):
                         quantity=-qty_to_deduct_from_batch,
                         transaction_type='MFG_OUT',
                         production_order=production_order,
-                        notes=f"Consumed {qty_to_deduct_from_batch} from batch {item_batch.batch.batch_number} (Batch ID: {item_batch.batch.id}) for Production Order {production_order.order_number}"
+                        notes=f"Consumed {qty_to_deduct_from_batch} from batch {item_batch.batch.batch_number} for Production Order {production_order.order_number}",
+                        batch=item_batch.batch
                     )
 
                 if total_needed > 0:
@@ -178,4 +184,58 @@ def manufacture_item(finished_product_id, qty_to_make):
         return False, "Product not found."
     except Exception as e:
         logger.exception(f"An unexpected error occurred during manufacturing of item {finished_product_id}.")
+        return False, str(e)
+
+
+@transaction.atomic
+def delete_production_order(production_order_id):
+    """
+    Delete a production order and reverse all stock changes.
+
+    This will:
+    1. Reverse finished product stock (remove what was added)
+    2. Restore raw material stock (add back what was consumed)
+    3. Delete all associated stock ledger entries
+    4. Delete the production order
+    """
+    try:
+        production_order = ProductionOrder.objects.get(id=production_order_id)
+
+        # Get all stock ledger entries for this production order
+        ledger_entries = StockLedger.objects.filter(production_order=production_order)
+
+        # Reverse each stock ledger entry
+        for entry in ledger_entries:
+            item = Item.objects.select_for_update().get(id=entry.item.id)  # Refresh from DB
+
+            # Reverse the stock change
+            item.current_stock -= entry.quantity  # Subtract the original change (reverses it)
+            item.save(update_fields=['current_stock'])
+
+            # If this was a batch-tracked consumption, we need to restore batch stock
+            if entry.transaction_type == 'MFG_OUT' and entry.batch:
+                try:
+                    item_batch = ItemBatch.objects.get(item=item, batch=entry.batch)
+                    # Restore the batch stock (entry.quantity is negative, so subtracting adds)
+                    item_batch.current_stock -= entry.quantity
+                    item_batch.save(update_fields=['current_stock'])
+                    logger.debug(f"Restored {-entry.quantity} to batch {entry.batch.id} for {item.name}")
+                except ItemBatch.DoesNotExist:
+                    logger.warning(f"ItemBatch not found for batch_id={entry.batch.id}, item={item.name}")
+
+        # Delete all ledger entries
+        ledger_entries.delete()
+
+        # Delete the production order
+        order_number = production_order.order_number
+        production_order.delete()
+
+        logger.info(f"Successfully deleted Production Order {order_number} and reversed all stock changes")
+        return True, f"Production Order {order_number} deleted successfully."
+
+    except ProductionOrder.DoesNotExist:
+        logger.error(f"Production Order with ID {production_order_id} not found")
+        return False, "Production Order not found."
+    except Exception as e:
+        logger.exception(f"Error deleting production order {production_order_id}")
         return False, str(e)

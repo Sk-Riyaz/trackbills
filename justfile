@@ -111,6 +111,9 @@ reset-migrations:
     cd server && {{python_path}} manage.py seed_initial_data
     @echo "Done. Don't forget to create a superuser with 'just createsuperuser'"
 
+lint:
+    cd server && flake8 .
+    #cd frontend && npm run lint
 
 # reset-all:
 #     rm -rf server/db.sqlite3

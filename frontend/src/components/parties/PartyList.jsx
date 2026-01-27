@@ -1,35 +1,57 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import partyService from '../../services/partyService.js';
 import PartyViewModal from './PartyViewModal.jsx';
 import DeleteConfirmationModal from '../commons/DeleteConfirmationModal.jsx';
-import BulkPartyModal from './BulkPartyModal.jsx';
-import BulkResultsModal from '../commons/BulkResultsModal.jsx';
-import './PartyList.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import MuiButton from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Paper from '@mui/material/Paper';
+import TableContainer from '@mui/material/TableContainer';
+import Table from '@mui/material/Table';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableBody from '@mui/material/TableBody';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Chip from '@mui/material/Chip';
+import InputAdornment from '@mui/material/InputAdornment';
+
+// Icons
+import GroupIcon from '@mui/icons-material/Group';
+import AddIcon from '@mui/icons-material/Add';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
+import DownloadIcon from '@mui/icons-material/Download';
+import SearchIcon from '@mui/icons-material/Search';
+
 
 function PartyList() {
     const [parties, setParties] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [filter, setFilter] = useState({
+        search: ''
+    });
+    const navigate = useNavigate();
 
     // Modal states
     const [viewModalOpen, setViewModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [bulkModalOpen, setBulkModalOpen] = useState(false);
-    const [resultsModalOpen, setResultsModalOpen] = useState(false);
     const [selectedParty, setSelectedParty] = useState(null);
-    const [bulkResults, setBulkResults] = useState(null);
 
     useEffect(() => {
         fetchParties();
-    }, []);
+    }, [filter]);
 
-    const fetchParties = async (search = '') => {
+    const fetchParties = async () => {
         try {
             setLoading(true);
             setError(null);
-            const data = await partyService.getParties(search);
+            const data = await partyService.getParties(filter.search || undefined);
             setParties(data.results || data);
         } catch (err) {
             setError(err.response?.data?.detail || 'Failed to load parties');
@@ -39,10 +61,6 @@ function PartyList() {
         }
     };
 
-    const handleSearch = (e) => {
-        e.preventDefault();
-        fetchParties(searchTerm);
-    };
 
     const handleView = (party) => {
         setSelectedParty(party);
@@ -59,158 +77,137 @@ function PartyList() {
             await partyService.deleteParty(selectedParty.id);
             setDeleteModalOpen(false);
             setSelectedParty(null);
-            fetchParties(searchTerm);
+            fetchParties();
         } catch (err) {
             alert('Failed to delete party: ' + (err.response?.data?.detail || err.message));
         }
     };
 
-    const handleBulkCreate = async (partiesData) => {
-        try {
-            const result = await partyService.bulkCreateParties(partiesData);
 
-            // Store results and show results modal
-            setBulkResults(result);
-            setResultsModalOpen(true);
-
-            // Refresh the list
-            fetchParties(searchTerm);
-        } catch (err) {
-            throw err; // Let the modal handle the error
-        }
-    };
-
-    if (loading) {
-        return (
-            <div className="loading-container">
-                <div className="spinner"></div>
-                <p>Loading parties...</p>
-            </div>
-        );
-    }
 
     return (
-        <div className="party-list-container">
+        <Box sx={{ p: 3 }}>
             {/* Section Header with CRUD Buttons */}
-            <div className="section-header">
-                <div className="section-title">
-                    <h1>👥 Parties</h1>
-                    <p className="section-subtitle">Manage your customers and suppliers</p>
-                </div>
-                <div className="section-actions">
-                    <Link to="/parties/new" className="btn btn-create">
-                        <span className="btn-icon">➕</span>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Box>
+                    <Typography variant="h4" component="h1" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <GroupIcon fontSize="large" /> Parties
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">Manage your customers and suppliers</Typography>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                    <MuiButton component="a" href="/parties/new" variant="contained" color="primary" startIcon={<AddIcon />}>
                         Add Party
-                    </Link>
-                    <button onClick={() => setBulkModalOpen(true)} className="btn btn-bulk">
-                        <span className="btn-icon">📝</span>
+                    </MuiButton>
+                    <MuiButton onClick={() => navigate('/parties/bulk')} variant="outlined" color="secondary" startIcon={<UploadFileIcon />}>
                         Bulk Add
-                    </button>
-                    <button className="btn btn-secondary">
-                        <span className="btn-icon">📥</span>
+                    </MuiButton>
+                    <MuiButton variant="outlined" color="secondary" startIcon={<DownloadIcon />}>
                         Import
-                    </button>
-                    <button className="btn btn-secondary">
-                        <span className="btn-icon">📤</span>
+                    </MuiButton>
+                    <MuiButton variant="outlined" color="secondary" startIcon={<DownloadIcon />}>
                         Export
-                    </button>
-                </div>
-            </div>
+                    </MuiButton>
+                </Box>
+            </Box>
 
-            <div className="search-bar">
-                <form onSubmit={handleSearch}>
-                    <input
-                        type="text"
-                        placeholder="Search by name, contact, or email..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="search-input"
-                    />
-                    <button type="submit" className="btn btn-search">Search</button>
-                    <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => {
-                            setSearchTerm('');
-                            fetchParties('');
-                        }}
-                    >
-                        Clear
-                    </button>
-                </form>
-            </div>
+            {/* Search Bar */}
+            <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
+                <TextField
+                    fullWidth
+                    variant="outlined"
+                    placeholder="Search by name, contact, or email..."
+                    value={filter.search}
+                    onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon />
+                            </InputAdornment>
+                        ),
+                    }}
+                />
+                <MuiButton type="submit" variant="contained" color="primary">
+                    Search
+                </MuiButton>
+                <MuiButton
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={() => {
+                        setSearchTerm('');
+                        fetchParties('');
+                    }}
+                >
+                    Clear
+                </MuiButton>
+            </Box>
 
             {error && (
-                <div className="alert alert-error">
+                <Alert severity="error" sx={{ mb: 2 }}>
                     <strong>Error:</strong> {error}
-                </div>
+                </Alert>
             )}
 
-            {parties.length === 0 ? (
-                <div className="empty-state">
-                    <h3>No parties found</h3>
-                    <p>Start by adding your first customer or supplier</p>
-                    <Link to="/parties/new" className="btn btn-primary">
-                        + Add Party
-                    </Link>
-                </div>
+            {loading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
+                    <CircularProgress />
+                    <Typography variant="h6" sx={{ ml: 2 }}>Loading parties...</Typography>
+                </Box>
+            ) : parties.length === 0 ? (
+                <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: 200, color: 'text.secondary' }}>
+                    <Typography variant="h6">No parties found</Typography>
+                    <Typography variant="body2" sx={{ mt: 1 }}>Start by adding your first customer or supplier</Typography>
+                    <MuiButton component="a" href="/parties/new" variant="contained" color="primary" sx={{ mt: 2 }}>
+                        <AddIcon sx={{ mr: 1 }} /> Add Party
+                    </MuiButton>
+                </Box>
             ) : (
-                <div className="party-table-container">
-                    <table className="party-table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Contact</th>
-                                <th>Balance</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <TableContainer component={Paper}>
+                    <Table sx={{ minWidth: 650 }} aria-label="party table">
+                        <TableHead>
+                            <TableRow>
+                                <TableCell>Name</TableCell>
+                                <TableCell>Contact</TableCell>
+                                <TableCell>Balance</TableCell>
+                                <TableCell>Status</TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
                             {parties.map((party) => (
-                                <tr key={party.id}>
-                                    <td>
-                                        <strong>{party.name}</strong>
-                                        {party.email && <div className="text-muted">{party.email}</div>}
-                                    </td>
-                                    <td>{party.contact_no || '-'}</td>
-                                    <td className={party.balance >= 0 ? 'text-success' : 'text-danger'}>
-                                        ₹{Math.abs(party.balance).toFixed(2)}
-                                    </td>
-                                    <td>
-                                        <span className={`badge ${party.balance > 0 ? 'badge-success' : party.balance < 0 ? 'badge-danger' : 'badge-secondary'}`}>
-                                            {party.balance_status}
-                                        </span>
-                                    </td>
-                                    <td className="actions">
-                                        <button
-                                            onClick={() => handleView(party)}
-                                            className="btn btn-sm btn-info"
-                                        >
-                                            View
-                                        </button>
-                                        <Link to={`/parties/${party.id}/edit`} className="btn btn-sm btn-warning">
-                                            Edit
-                                        </Link>
-                                        <button
-                                            onClick={() => handleDeleteClick(party)}
-                                            className="btn btn-sm btn-danger"
-                                        >
-                                            Delete
-                                        </button>
-                                    </td>
-                                </tr>
+                                <TableRow
+                                    key={party.id}
+                                    hover
+                                    onClick={() => handleView(party)}
+                                    sx={{ cursor: 'pointer' }}
+                                >
+                                    <TableCell>
+                                        <Typography variant="body1" component="strong">{party.name}</Typography>
+                                        {party.email && <Typography variant="body2" color="text.muted">{party.email}</Typography>}
+                                    </TableCell>
+                                    <TableCell>{party.contact_no || '-'}</TableCell>
+                                    <TableCell sx={{ color: party.balance >= 0 ? 'success.main' : 'error.main' }}>
+                                        ₹{Math.abs(parseFloat(party.balance || 0)).toFixed(2)}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Chip
+                                            label={party.balance_status}
+                                            color={party.balance > 0 ? 'success' : party.balance < 0 ? 'error' : 'default'}
+                                            size="small"
+                                        />
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableContainer>
             )}
 
-            <div className="party-footer">
-                <p>Total Parties: {parties.length}</p>
-            </div>
+            <Box sx={{ mt: 3, textAlign: 'right' }}>
+                <Typography variant="subtitle1">Total Parties: {parties.length}</Typography>
+            </Box>
 
-            {/* Modals */}
+            {/* Modals - These remain custom for now, their internal components will be updated later */}
             <PartyViewModal
                 isOpen={viewModalOpen}
                 onClose={() => setViewModalOpen(false)}
@@ -225,20 +222,9 @@ function PartyList() {
                 itemType="party"
             />
 
-            <BulkPartyModal
-                isOpen={bulkModalOpen}
-                onClose={() => setBulkModalOpen(false)}
-                onSuccess={handleBulkCreate}
-            />
 
-            <BulkResultsModal
-                isOpen={resultsModalOpen}
-                onClose={() => setResultsModalOpen(false)}
-                results={bulkResults}
-            />
-        </div>
+        </Box>
     );
 }
 
 export default PartyList;
-

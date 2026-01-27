@@ -70,17 +70,4 @@
   --border-color: #d1d5db; /* Light gray border */
   --border-color-dark: #9ca3af; /* Medium gray border for hover/focus */
   --border-color-light: #e5e7eb; /* Very light gray */
-
-  /* Dark mode support (future) */
-  /* @media (prefers-color-scheme: dark) {
-      :root {
-          --color-primary: #60a5fa;
-          --text-primary: #f9fafb;
-          --text-secondary: #d1d5db;
-          --bg-primary: #111827;
-          --bg-secondary: #1f2937;
-          --border-color: #374151;
-      }
-  } */
-
 }

@@ -182,6 +182,13 @@ class StockLedger(models.Model):
     )
 
     notes = models.CharField(max_length=255, blank=True)
+    batch = models.ForeignKey(
+        'items.Batch',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='stock_ledger_entries'
+    )
 
     class Meta:
         db_table = 'manufacturing_stock_ledger'

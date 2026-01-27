@@ -3,7 +3,41 @@ import { useParams, useNavigate } from 'react-router-dom';
 import itemService from '../../services/itemService.js';
 import unitService from '../../services/unitService.js';
 import categoryService from '../../services/categoryService.js';
-import './ItemForm.css';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import TextField from '@mui/material/TextField';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Paper from '@mui/material/Paper';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormGroup from '@mui/material/FormGroup';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import InputAdornment from '@mui/material/InputAdornment';
+import Tooltip from '@mui/material/Tooltip';
+
+// Icons
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import SaveIcon from '@mui/icons-material/Save';
+import CancelIcon from '@mui/icons-material/Cancel';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+
+// Removed import './ItemForm.css';
 
 function ItemForm() {
     const { id } = useParams();
@@ -46,10 +80,10 @@ function ItemForm() {
     useEffect(() => {
         const loadData = async () => {
             // Always load dropdown data first
-            await fetchDropdownData();
+            const { units: fetchedUnits, categories: fetchedCategories } = await fetchDropdownData();
             // Then load item data if editing
             if (isEdit) {
-                await fetchItem();
+                await fetchItem(fetchedUnits, fetchedCategories);
             }
             await fetchAllItems();
         };
@@ -68,6 +102,14 @@ function ItemForm() {
             setUnits(fetchedUnits);
             setCategories(fetchedCategories);
 
+            // Set default unit for new items (not editing)
+            if (!isEdit && fetchedUnits.length > 0) {
+                const defaultUnit = fetchedUnits.find(unit => unit.name === 'Unit');
+                if (defaultUnit) {
+                    setFormData(prev => ({ ...prev, unit: defaultUnit }));
+                }
+            }
+
             return { units: fetchedUnits, categories: fetchedCategories };
         } catch (err) {
             console.error('Error fetching dropdown data:', err);
@@ -84,7 +126,7 @@ function ItemForm() {
         }
     };
 
-    const fetchItem = async () => {
+    const fetchItem = async (fetchedUnits, fetchedCategories) => {
         try {
             setLoading(true);
             const data = await itemService.getItem(id);
@@ -92,11 +134,10 @@ function ItemForm() {
             // Transform unit ID to unit object
             let unitObject = null;
             if (data.unit) {
-                // If unit is already an object, use it; otherwise look it up
                 if (typeof data.unit === 'object') {
                     unitObject = data.unit;
                 } else {
-                    unitObject = units.find(u => u.id === data.unit) || null;
+                    unitObject = fetchedUnits.find(u => u.id === data.unit) || null;
                 }
             }
 
@@ -105,14 +146,13 @@ function ItemForm() {
             if (data.categories && Array.isArray(data.categories)) {
                 categoryObjects = data.categories
                     .map(cat => {
-                        // If already an object, use it; otherwise look it up
                         if (typeof cat === 'object') {
                             return cat;
                         } else {
-                            return categories.find(c => c.id === cat);
+                            return fetchedCategories.find(c => c.id === cat);
                         }
                     })
-                    .filter(cat => cat !== undefined); // Remove any that weren't found
+                    .filter(cat => cat !== undefined);
             }
 
             setFormData({
@@ -148,7 +188,6 @@ function ItemForm() {
             ...prev,
             [name]: type === 'checkbox' ? checked : value
         }));
-        // Clear error for this field
         if (errors[name]) {
             setErrors(prev => ({ ...prev, [name]: '' }));
         }
@@ -158,6 +197,9 @@ function ItemForm() {
         const unitId = parseInt(e.target.value);
         const selectedUnit = units.find(u => u.id === unitId);
         setFormData(prev => ({ ...prev, unit: selectedUnit }));
+        if (errors.unit) {
+            setErrors(prev => ({ ...prev, unit: '' }));
+        }
     };
 
     const handleCategoryToggle = (categoryId) => {
@@ -170,14 +212,13 @@ function ItemForm() {
                 };
             } else {
                 const category = categories.find(c => c.id === categoryId);
-                // Only add if category was found
                 if (category) {
                     return {
                         ...prev,
                         categories: [...prev.categories, category]
                     };
                 }
-                return prev; // Return unchanged if category not found
+                return prev;
             }
         });
     };
@@ -213,7 +254,6 @@ function ItemForm() {
         }));
     };
 
-    // Calculate recipe cost whenever ingredients or allItems change
     const totalRecipeCost = useMemo(() => {
         if (!formData.recipe?.ingredients) return 0;
         return formData.recipe.ingredients.reduce((total, ing) => {
@@ -225,11 +265,9 @@ function ItemForm() {
         }, 0);
     }, [formData.recipe.ingredients, allItems]);
 
-    // Sync purchase price with recipe cost when in manufacturing mode
     useEffect(() => {
         if (formData.is_manufacturing) {
             const formattedCost = totalRecipeCost.toFixed(2);
-            // Only update if different to avoid infinite loops
             if (formData.purchase_price !== formattedCost) {
                 setFormData(prev => ({
                     ...prev,
@@ -240,8 +278,6 @@ function ItemForm() {
     }, [formData.is_manufacturing, totalRecipeCost, formData.purchase_price]);
 
     const calculateRecipeCost = () => totalRecipeCost;
-
-
 
     const validateForm = () => {
         const newErrors = {};
@@ -273,10 +309,10 @@ function ItemForm() {
                 name: formData.name,
                 code: formData.code || null,
                 description: formData.description || null,
-                unit: formData.unit?.id || null, // Send unit ID, not object
+                unit: formData.unit?.id || null,
                 categories: formData.categories
-                    .filter(c => c && c.id) // Filter out null/undefined values
-                    .map(c => c.id), // Send array of category IDs
+                    .filter(c => c && c.id)
+                    .map(c => c.id),
                 purchase_price: parseFloat(formData.purchase_price) || 0,
                 sale_price: parseFloat(formData.sale_price) || 0,
                 sale_discount_percentage: parseFloat(formData.sale_discount_percentage) || 0,
@@ -316,392 +352,381 @@ function ItemForm() {
 
     if (loading && isEdit && !formData.name) {
         return (
-            <div className="loading-container">
-                <div className="spinner"></div>
-                <p>Loading item data...</p>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}>
+                <CircularProgress />
+                <Typography variant="h6" sx={{ ml: 2 }}>Loading item data...</Typography>
+            </Box>
         );
     }
 
     return (
-        <div className="item-form-container">
-            <div className="form-header">
-                <h1>{isEdit ? '✏️ Edit Item' : '➕ Add New Item'}</h1>
-                <p className="form-subtitle">
-                    {isEdit ? 'Update item information' : 'Create a new inventory item'}
-                </p>
-            </div>
+        <Box sx={{ p: 3 }}>
+            <Typography variant="h4" component="h1" gutterBottom>
+                {isEdit ? '✏️ Edit Item' : '➕ Add New Item'}
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                {isEdit ? 'Update item information' : 'Create a new inventory item'}
+            </Typography>
 
             {submitError && (
-                <div className="alert alert-error">
+                <Alert severity="error" sx={{ mb: 2 }}>
                     <strong>Error:</strong> {submitError}
-                </div>
+                </Alert>
             )}
 
-            <form onSubmit={handleSubmit} className="item-form">
+            <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3 }}>
                 {/* Basic Information */}
-                <div className="form-section">
-                    <h2 className="section-title">📋 Basic Information</h2>
-
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="name">Item Name *</label>
-                            <input
-                                type="text"
-                                id="name"
-                                name="name"
-                                value={formData.name}
-                                onChange={handleChange}
-                                className={`form-input ${errors.name ? 'error' : ''}`}
-                                placeholder="Enter item name"
-                            />
-                            {errors.name && <span className="error-message">{errors.name}</span>}
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="code">Item Code</label>
-                            <input
-                                type="text"
-                                id="code"
-                                name="code"
-                                value={formData.code}
-                                onChange={handleChange}
-                                className="form-input"
-                                placeholder="Optional item code/SKU"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="description">Description</label>
-                        <textarea
-                            id="description"
-                            name="description"
-                            value={formData.description}
+                <Box sx={{ mb: 4 }}>
+                    <Typography variant="h6" gutterBottom>📋 Basic Information</Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3, mb: 3 }}>
+                        <TextField
+                            fullWidth
+                            label="Item Name"
+                            id="name"
+                            name="name"
+                            value={formData.name}
                             onChange={handleChange}
-                            className="form-textarea"
-                            rows="3"
-                            placeholder="Item description (optional)"
+                            error={!!errors.name}
+                            helperText={errors.name}
+                            placeholder="Enter item name"
+                            required
                         />
-                    </div>
 
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="unit">Unit of Measure *</label>
-                            <select
+                        <TextField
+                            fullWidth
+                            label="Item Code"
+                            id="code"
+                            name="code"
+                            value={formData.code}
+                            onChange={handleChange}
+                            placeholder="Optional item code/SKU"
+                        />
+                    </Box>
+
+                    <TextField
+                        fullWidth
+                        label="Description"
+                        id="description"
+                        name="description"
+                        value={formData.description}
+                        onChange={handleChange}
+                        multiline
+                        rows={3}
+                        placeholder="Item description (optional)"
+                        sx={{ mb: 3 }}
+                    />
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3 }}>
+                        <FormControl fullWidth error={!!errors.unit}>
+                            <InputLabel id="unit-label">Unit of Measure *</InputLabel>
+                            <Select
+                                labelId="unit-label"
                                 id="unit"
                                 value={formData.unit?.id || ''}
+                                label="Unit of Measure *"
                                 onChange={handleUnitChange}
-                                className={`form-select ${errors.unit ? 'error' : ''}`}
                             >
-                                <option value="">Select a unit</option>
                                 {units.map(unit => (
-                                    <option key={unit.id} value={unit.id}>
+                                    <MenuItem key={unit.id} value={unit.id}>
                                         {unit.name} {unit.short_name && `(${unit.short_name})`}
-                                    </option>
+                                    </MenuItem>
                                 ))}
-                            </select>
-                            {errors.unit && <span className="error-message">{errors.unit}</span>}
-                        </div>
+                            </Select>
+                            {errors.unit && <Typography color="error" variant="caption">{errors.unit}</Typography>}
+                        </FormControl>
 
-                        <div className="form-group">
-                            <label>Categories</label>
-                            <div className="category-chips">
-                                {categories.length === 0 ? (
-                                    <p className="text-muted">No categories available</p>
-                                ) : (
-                                    categories.map(category => (
-                                        <label key={category.id} className="chip-label">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.categories.some(c => c.id === category.id)}
-                                                onChange={() => handleCategoryToggle(category.id)}
-                                            />
-                                            <span className="chip">{category.name}</span>
-                                        </label>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                        <FormControl component="fieldset">
+                            <Typography variant="subtitle1" component="legend">Categories</Typography>
+                            {categories.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary">No categories available</Typography>
+                            ) : (
+                                <FormGroup row>
+                                    {categories.map(category => (
+                                        <FormControlLabel
+                                            key={category.id}
+                                            control={
+                                                <Checkbox
+                                                    checked={formData.categories.some(c => c.id === category.id)}
+                                                    onChange={() => handleCategoryToggle(category.id)}
+                                                />
+                                            }
+                                            label={<Chip label={category.name} size="small" onClick={() => handleCategoryToggle(category.id)} sx={{ cursor: 'pointer' }} />}
+                                        />
+                                    ))}
+                                </FormGroup>
+                            )}
+                        </FormControl>
+                    </Box>
+                </Box>
 
                 {/* Pricing */}
-                <div className="form-section">
-                    <h2 className="section-title">💰 Pricing</h2>
+                <Box sx={{ mb: 4 }}>
+                    <Typography variant="h6" gutterBottom>💰 Pricing</Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3, mb: 3 }}>
+                        <TextField
+                            fullWidth
+                            label="Purchase Price"
+                            id="purchase_price"
+                            name="purchase_price"
+                            value={formData.purchase_price}
+                            onChange={handleChange}
+                            type="number"
+                            inputProps={{ step: "0.01", min: "0" }}
+                            disabled={formData.is_manufacturing}
+                            helperText={formData.is_manufacturing ? 'Derived from Recipe' : ''}
+                            InputProps={formData.is_manufacturing ? {
+                                endAdornment: (
+                                    <InputAdornment position="end">
+                                        <Tooltip title="This price is calculated from the recipe ingredients">
+                                            <InfoOutlinedIcon color="action" />
+                                        </Tooltip>
+                                    </InputAdornment>
+                                ),
+                            } : {}}
+                        />
 
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="purchase_price">
-                                Purchase Price {formData.is_manufacturing && '(Derived from Recipe)'}
-                            </label>
-                            <input
-                                type="number"
-                                id="purchase_price"
-                                name="purchase_price"
-                                value={formData.purchase_price}
-                                onChange={handleChange}
-                                className={`form-input ${formData.is_manufacturing ? 'readonly-input' : ''}`}
-                                step="0.01"
-                                min="0"
-                                readOnly={formData.is_manufacturing}
-                                title={formData.is_manufacturing ? "This price is calculated from the recipe ingredients" : ""}
-                            />
-                        </div>
+                        <TextField
+                            fullWidth
+                            label="Sale Price"
+                            id="sale_price"
+                            name="sale_price"
+                            value={formData.sale_price}
+                            onChange={handleChange}
+                            type="number"
+                            inputProps={{ step: "0.01", min: "0" }}
+                        />
+                    </Box>
 
-                        <div className="form-group">
-                            <label htmlFor="sale_price">Sale Price</label>
-                            <input
-                                type="number"
-                                id="sale_price"
-                                name="sale_price"
-                                value={formData.sale_price}
-                                onChange={handleChange}
-                                className="form-input"
-                                step="0.01"
-                                min="0"
-                            />
-                        </div>
-                    </div>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3 }}>
+                        <TextField
+                            fullWidth
+                            label="Discount %"
+                            id="sale_discount_percentage"
+                            name="sale_discount_percentage"
+                            value={formData.sale_discount_percentage}
+                            onChange={handleChange}
+                            type="number"
+                            inputProps={{ step: "0.01", min: "0", max: "100" }}
+                        />
 
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="sale_discount_percentage">Discount %</label>
-                            <input
-                                type="number"
-                                id="sale_discount_percentage"
-                                name="sale_discount_percentage"
-                                value={formData.sale_discount_percentage}
-                                onChange={handleChange}
-                                className="form-input"
-                                step="0.01"
-                                min="0"
-                                max="100"
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="sale_discount_amount">Discount Amount</label>
-                            <input
-                                type="number"
-                                id="sale_discount_amount"
-                                name="sale_discount_amount"
-                                value={formData.sale_discount_amount}
-                                onChange={handleChange}
-                                className="form-input"
-                                step="0.01"
-                                min="0"
-                            />
-                        </div>
-                    </div>
-                </div>
+                        <TextField
+                            fullWidth
+                            label="Discount Amount"
+                            id="sale_discount_amount"
+                            name="sale_discount_amount"
+                            value={formData.sale_discount_amount}
+                            onChange={handleChange}
+                            type="number"
+                            inputProps={{ step: "0.01", min: "0" }}
+                        />
+                    </Box>
+                </Box>
 
                 {/* Stock Management */}
-                <div className="form-section">
-                    <h2 className="section-title">📊 Stock Management</h2>
+                <Box sx={{ mb: 4 }}>
+                    <Typography variant="h6" gutterBottom>📊 Stock Management</Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3 }}>
+                        <TextField
+                            fullWidth
+                            label="Opening Stock"
+                            id="opening_stock"
+                            name="opening_stock"
+                            value={formData.opening_stock}
+                            onChange={handleChange}
+                            type="number"
+                            inputProps={{ step: "0.01", min: "0" }}
+                        />
 
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label htmlFor="opening_stock">Opening Stock</label>
-                            <input
-                                type="number"
-                                id="opening_stock"
-                                name="opening_stock"
-                                value={formData.opening_stock}
-                                onChange={handleChange}
-                                className="form-input"
-                                step="0.01"
-                                min="0"
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="min_stock_qty">Minimum Stock Alert Level</label>
-                            <input
-                                type="number"
-                                id="min_stock_qty"
-                                name="min_stock_qty"
-                                value={formData.min_stock_qty}
-                                onChange={handleChange}
-                                className="form-input"
-                                step="0.01"
-                                min="0"
-                            />
-                        </div>
-                    </div>
-                </div>
+                        <TextField
+                            fullWidth
+                            label="Minimum Stock Alert Level"
+                            id="min_stock_qty"
+                            name="min_stock_qty"
+                            value={formData.min_stock_qty}
+                            onChange={handleChange}
+                            type="number"
+                            inputProps={{ step: "0.01", min: "0" }}
+                        />
+                    </Box>
+                </Box>
 
                 {/* Options */}
-                <div className="form-section">
-                    <h2 className="section-title">⚙️ Options</h2>
-
-                    <div className="form-checkboxes">
-                        <label className="checkbox-label">
-                            <input
-                                type="checkbox"
-                                name="is_manufacturing"
-                                checked={formData.is_manufacturing}
-                                onChange={handleChange}
-                            />
-                            <span>Manufacturing Item</span>
-                            <small>This item is produced through manufacturing</small>
-                        </label>
-
-                        <label className="checkbox-label">
-                            <input
-                                type="checkbox"
-                                name="is_batch_tracking"
-                                checked={formData.is_batch_tracking}
-                                onChange={handleChange}
-                            />
-                            <span>Batch Tracking</span>
-                            <small>Track this item by batch numbers</small>
-                        </label>
-                    </div>
-                </div>
+                <Box sx={{ mb: 4 }}>
+                    <Typography variant="h6" gutterBottom>⚙️ Options</Typography>
+                    <FormGroup>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={formData.is_manufacturing}
+                                    onChange={handleChange}
+                                    name="is_manufacturing"
+                                />
+                            }
+                            label={
+                                <Box>
+                                    <Typography variant="body1">Manufacturing Item</Typography>
+                                    <Typography variant="body2" color="text.secondary">This item is produced through manufacturing</Typography>
+                                </Box>
+                            }
+                        />
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={formData.is_batch_tracking}
+                                    onChange={handleChange}
+                                    name="is_batch_tracking"
+                                />
+                            }
+                            label={
+                                <Box>
+                                    <Typography variant="body1">Batch Tracking</Typography>
+                                    <Typography variant="body2" color="text.secondary">Track this item by batch numbers</Typography>
+                                </Box>
+                            }
+                        />
+                    </FormGroup>
+                </Box>
 
                 {/* Recipe Section (Only if manufacturing is enabled) */}
                 {formData.is_manufacturing && (
-                    <div className="form-section recipe-section">
-                        <div className="section-header-with-action">
-                            <h2 className="section-title">🥣 Manufacturing Recipe</h2>
-                            <button
+                    <Box sx={{ mb: 4 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                            <Typography variant="h6" gutterBottom>🥣 Manufacturing Recipe</Typography>
+                            <MuiButton
                                 type="button"
                                 onClick={addRecipeIngredient}
-                                className="btn btn-outline-primary btn-sm"
+                                variant="outlined"
+                                color="primary"
+                                size="small"
+                                startIcon={<AddIcon />}
                             >
-                                ➕ Add Ingredient
-                            </button>
-                        </div>
-                        <div className="recipe-cost-summary">
-                            <div className="cost-item">
-                                <span className="cost-label">Total Manufacturing Cost:</span>
-                                <span className="cost-value">₹{calculateRecipeCost().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                            </div>
-                        </div>
-                        <p className="section-description">Define the raw materials and quantities needed to produce 1 unit of this item.</p>
+                                Add Ingredient
+                            </MuiButton>
+                        </Box>
+                        <Box sx={{ mb: 2, p: 2, bgcolor: 'action.hover', borderRadius: 1, display: 'flex', justifyContent: 'space-between' }}>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Total Manufacturing Cost:</Typography>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>₹{calculateRecipeCost().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Typography>
+                        </Box>
+                        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Define the raw materials and quantities needed to produce 1 unit of this item.</Typography>
 
-                        <div className="recipe-ingredients-list">
-                            {formData.recipe.ingredients.length === 0 ? (
-                                <div className="empty-recipe">
-                                    <p>No ingredients added. Click "Add Ingredient" to start defining the recipe.</p>
-                                </div>
-                            ) : (
-                                <div className="ingredients-table-wrapper">
-                                    <table className="ingredients-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Ingredient Item</th>
-                                                <th>Quantity Needed</th>
-                                                <th>Purchase Cost</th>
-                                                <th>Total Cost</th>
-                                                <th className="col-actions"></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {formData.recipe.ingredients.map((ing, index) => {
-                                                const rawMaterialId = parseInt(ing.raw_material?.id || ing.raw_material);
-                                                const selectedItem = allItems.find(item => item.id === rawMaterialId);
-                                                const itemUnit = selectedItem?.unit?.name || selectedItem?.unit || '';
-                                                const unitPrice = parseFloat(selectedItem?.purchase_price || 0);
-                                                const quantity = parseFloat(ing.quantity_needed || 0);
-                                                const subtotal = unitPrice * quantity;
+                        {formData.recipe.ingredients.length === 0 ? (
+                            <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>
+                                No ingredients added. Click "Add Ingredient" to start defining the recipe.
+                            </Typography>
+                        ) : (
+                            <TableContainer component={Paper} sx={{ mb: 3 }}>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell sx={{ width: '35%' }}>Ingredient Item</TableCell>
+                                            <TableCell sx={{ width: '25%' }}>Quantity Needed</TableCell>
+                                            <TableCell align="right" sx={{ width: '20%' }}>Purchase Cost</TableCell>
+                                            <TableCell align="right" sx={{ width: '10%' }}>Total Cost</TableCell>
+                                            <TableCell sx={{ width: '10%' }}></TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {formData.recipe.ingredients.map((ing, index) => {
+                                            const rawMaterialId = parseInt(ing.raw_material?.id || ing.raw_material);
+                                            const selectedItem = allItems.find(item => item.id === rawMaterialId);
+                                            const itemUnit = selectedItem?.unit?.name || selectedItem?.unit || '';
+                                            const unitPrice = parseFloat(selectedItem?.purchase_price || 0);
+                                            const quantity = parseFloat(ing.quantity_needed || 0);
+                                            const subtotal = unitPrice * quantity;
 
-                                                return (
-                                                    <tr key={index}>
-                                                        <td>
-                                                            <select
-                                                                className="form-select"
+                                            return (
+                                                <TableRow key={index}>
+                                                    <TableCell>
+                                                        <FormControl fullWidth size="small">
+                                                            <Select
                                                                 value={rawMaterialId || ''}
                                                                 onChange={(e) => handleRecipeIngredientChange(index, 'raw_material', e.target.value)}
-                                                                required
+                                                                displayEmpty
                                                             >
-                                                                <option value="">Select Item</option>
+                                                                <MenuItem value=""><em>Select Item</em></MenuItem>
                                                                 {allItems
                                                                     .filter(item => item.id !== parseInt(id))
                                                                     .map(item => (
-                                                                        <option key={item.id} value={item.id}>
+                                                                        <MenuItem key={item.id} value={item.id}>
                                                                             {item.name} {item.code ? `(${item.code})` : ''}
-                                                                        </option>
+                                                                        </MenuItem>
                                                                     ))}
-                                                            </select>
-                                                        </td>
-                                                        <td>
-                                                            <div className="quantity-input-group">
-                                                                <input
-                                                                    type="number"
-                                                                    className="form-input"
-                                                                    value={ing.quantity_needed}
-                                                                    onChange={(e) => handleRecipeIngredientChange(index, 'quantity_needed', e.target.value)}
-                                                                    step="0.001"
-                                                                    min="0.001"
-                                                                    required
-                                                                />
-                                                                <span className="unit-label">{itemUnit}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="col-price">
-                                                            ₹{unitPrice.toFixed(2)}
-                                                        </td>
-                                                        <td className="col-price font-semibold">
-                                                            ₹{subtotal.toFixed(2)}
-                                                        </td>
-                                                        <td className="col-actions">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => removeRecipeIngredient(index)}
-                                                                className="btn-text btn-danger"
-                                                                title="Remove Ingredient"
-                                                            >
-                                                                ✕
-                                                            </button>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-                        </div>
+                                                            </Select>
+                                                        </FormControl>
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <TextField
+                                                            fullWidth
+                                                            size="small"
+                                                            type="number"
+                                                            value={ing.quantity_needed}
+                                                            onChange={(e) => handleRecipeIngredientChange(index, 'quantity_needed', e.target.value)}
+                                                            inputProps={{ step: "0.001", min: "0.001" }}
+                                                            InputProps={{
+                                                                endAdornment: <InputAdornment position="end">{itemUnit}</InputAdornment>,
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell align="right">₹{unitPrice.toFixed(2)}</TableCell>
+                                                    <TableCell align="right" sx={{ fontWeight: 'bold' }}>₹{subtotal.toFixed(2)}</TableCell>
+                                                    <TableCell align="center">
+                                                        <IconButton
+                                                            onClick={() => removeRecipeIngredient(index)}
+                                                            color="error"
+                                                            size="small"
+                                                            title="Remove Ingredient"
+                                                        >
+                                                            <DeleteIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        )}
 
-                        <div className="form-group mt-3">
-                            <label htmlFor="recipe_description">Recipe Notes / Instructions</label>
-                            <textarea
-                                id="recipe_description"
-                                className="form-textarea"
-                                value={formData.recipe.description || ''}
-                                onChange={(e) => setFormData(prev => ({
-                                    ...prev,
-                                    recipe: { ...prev.recipe, description: e.target.value }
-                                }))}
-                                placeholder="Additional notes for production..."
-                                rows="2"
-                            />
-                        </div>
-                    </div>
+                        <TextField
+                            fullWidth
+                            label="Recipe Notes / Instructions"
+                            id="recipe_description"
+                            value={formData.recipe.description || ''}
+                            onChange={(e) => setFormData(prev => ({
+                                ...prev,
+                                recipe: { ...prev.recipe, description: e.target.value }
+                            }))}
+                            multiline
+                            rows={2}
+                            placeholder="Additional notes for production..."
+                        />
+                    </Box>
                 )}
 
                 {/* Form Actions */}
-                <div className="form-actions">
-                    <button
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 3 }}>
+                    <MuiButton
                         type="button"
                         onClick={() => navigate('/items')}
-                        className="btn btn-secondary"
+                        variant="outlined"
+                        color="secondary"
                         disabled={loading}
+                        startIcon={<CancelIcon />}
                     >
                         Cancel
-                    </button>
-                    <button
+                    </MuiButton>
+                    <MuiButton
                         type="submit"
-                        className="btn btn-primary"
+                        variant="contained"
+                        color="primary"
                         disabled={loading}
+                        startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}
                     >
                         {loading ? 'Saving...' : (isEdit ? 'Update Item' : 'Create Item')}
-                    </button>
-                </div>
-            </form>
-        </div>
+                    </MuiButton>
+                </Box>
+            </Paper>
+        </Box>
     );
 }
 

@@ -6,14 +6,14 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import mixins
-from .services import manufacture_item
+from .services import manufacture_item, delete_production_order
 
 from django.core.exceptions import ValidationError
 import logging
 
 logger = logging.getLogger(__name__)
 
-from .models import Recipe, RecipeIngredient
+from .models import Recipe, RecipeIngredient, ProductionOrder
 from .serializers import (
     RecipeListSerializer,
     RecipeDetailSerializer,
@@ -137,12 +137,13 @@ class ManufacturingView(generics.CreateAPIView):
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
+
         finished_product_id = serializer.validated_data['finished_product_id']
         quantity = serializer.validated_data['quantity']
+        production_date = serializer.validated_data.get('production_date')
 
         try:
-            result, message = manufacture_item(finished_product_id=finished_product_id, qty_to_make=quantity)
+            result, message = manufacture_item(finished_product_id=finished_product_id, qty_to_make=quantity, production_date=production_date)
             if not result:
                 return Response({'detail': message}, status=status.HTTP_400_BAD_REQUEST)
             return Response({'detail': 'Item manufactured successfully', 'production_order_id': result.id}, status=status.HTTP_201_CREATED)
@@ -151,3 +152,33 @@ class ManufacturingView(generics.CreateAPIView):
         except Exception as e:
             logger.exception("An unexpected error occurred during manufacturing API call.")
             return Response({'detail': 'An unexpected error occurred: ' + str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class ProductionOrderDeleteView(generics.DestroyAPIView):
+    """
+    API endpoint to delete a production order and reverse all stock changes.
+    """
+
+    @swagger_auto_schema(
+        operation_description="Delete a production order and reverse all associated stock changes",
+        responses={
+            200: 'Production order deleted successfully',
+            404: 'Production order not found',
+            400: 'Bad request',
+        },
+    )
+    def delete(self, request, *args, **kwargs):
+        production_order_id = kwargs.get('pk')
+
+        if not production_order_id:
+            return Response({'detail': 'Production order ID is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            success, message = delete_production_order(production_order_id)
+            if success:
+                return Response({'detail': message}, status=status.HTTP_200_OK)
+            else:
+                return Response({'detail': message}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            logger.exception(f"Error deleting production order {production_order_id}")
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

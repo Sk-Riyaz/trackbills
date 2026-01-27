@@ -3,7 +3,50 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import transactionService from '../../services/transactionService';
 import itemService from '../../services/itemService';
 import partyService from '../../services/partyService';
-import './TransactionForm.css';
+import PropTypes from 'prop-types';
+import Chip from '@mui/material/Chip';
+
+// MUI Components
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import TextField from '@mui/material/TextField';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import Paper from '@mui/material/Paper';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import InputAdornment from '@mui/material/InputAdornment';
+import IconButton from '@mui/material/IconButton';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Autocomplete from '@mui/material/Autocomplete';
+
+// Icons
+import CloseIcon from '@mui/icons-material/Close';
+import SaveIcon from '@mui/icons-material/Save';
+import CancelIcon from '@mui/icons-material/Cancel';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import InventoryIcon from '@mui/icons-material/Inventory';
+import PaidIcon from '@mui/icons-material/Paid';
+import ReceiptIcon from '@mui/icons-material/Receipt';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import DiscountIcon from '@mui/icons-material/Discount';
+
+// Removed import './TransactionForm.css';
 
 function TransactionForm() {
     const { id } = useParams();
@@ -11,13 +54,12 @@ function TransactionForm() {
     const location = useLocation();
     const isEdit = !!id;
 
-    // Determine transaction type from URL or state
     const queryParams = new URLSearchParams(location.search);
     const typeFromQuery = queryParams.get('type')?.toUpperCase();
     const transactionType = typeFromQuery || 'SALE'; // Default to SALE if not specified
 
     const [formData, setFormData] = useState({
-        party: '',
+        party: null,
         transaction_type: transactionType,
         transaction_date: new Date().toISOString().split('T')[0],
         transaction_time: new Date().toTimeString().split(' ')[0].substring(0, 5), // HH:MM format
@@ -40,7 +82,6 @@ function TransactionForm() {
     const fetchBatchesForItem = async (itemId) => {
         if (!itemId) return;
         const key = itemId.toString();
-        // Allow re-fetch to get latest stock
         try {
             const data = await itemService.getItemBatches(itemId);
             const batches = Array.isArray(data) ? data : (data.results || data.batches || []);
@@ -65,13 +106,16 @@ function TransactionForm() {
                 if (isEdit) {
                     const transaction = await transactionService.getTransaction(id);
 
-                    // Parse the datetime field into date and time components
                     const transactionDateTime = new Date(transaction.transaction_date);
                     const dateStr = transactionDateTime.toISOString().split('T')[0];
-                    const timeStr = transactionDateTime.toTimeString().split(' ')[0].substring(0, 5); // HH:MM
+                    const timeStr = transactionDateTime.toTimeString().split(' ')[0].substring(0, 5);
+
+                    // Find the party object from the parties array
+                    const partyId = typeof transaction.party === 'object' ? transaction.party.id : transaction.party;
+                    const partyObject = (partiesData.results || partiesData).find(p => p.id === partyId) || null;
 
                     const newData = {
-                        party: transaction.party,
+                        party: partyObject,
                         transaction_type: transaction.transaction_type,
                         transaction_date: dateStr,
                         transaction_time: timeStr,
@@ -92,7 +136,6 @@ function TransactionForm() {
                     };
                     setFormData(newData);
 
-                    // Fetch batches for items that have batch tracking enabled
                     newData.items.forEach(it => {
                         const itemDetail = availableItems.find(i => i.id === it.item);
                         if (itemDetail?.is_batch_tracking) {
@@ -100,7 +143,6 @@ function TransactionForm() {
                         }
                     });
                 } else {
-                    // Add one empty row by default
                     setFormData(prev => ({
                         ...prev,
                         items: prev.items.length === 0 ? [{ item: '', quantity: 1, rate: 0, discount: 0, amount: 0, batch_number: '', batch_details: [] }] : prev.items
@@ -144,7 +186,6 @@ function TransactionForm() {
             const newItems = [...prev.items];
             const updatedItem = { ...newItems[index], [field]: value };
 
-            // Auto-fill price if item is selected
             if (field === 'item' && value) {
                 const selectedItem = allItems.find(i => i.id === parseInt(value));
                 if (selectedItem) {
@@ -152,23 +193,19 @@ function TransactionForm() {
                         ? (selectedItem.purchase_price || 0)
                         : (selectedItem.sale_price || 0);
 
-                    // Apply default txn_item_discount if sale
                     if (prev.transaction_type === 'SALE') {
                         updatedItem.discount = selectedItem.sale_discount_amount || 0;
                     }
 
-                    // Fetch batches if item selected
                     if (selectedItem.is_batch_tracking) {
                         fetchBatchesForItem(value);
                     }
 
-                    // Reset batch details when item changes
                     updatedItem.batch_number = '';
                     updatedItem.batch_details = [];
                 }
             }
 
-            // Calculate item amount
             const quantity = parseFloat(updatedItem.quantity || 0);
             const rate = parseFloat(updatedItem.rate || 0);
             const discount = parseFloat(updatedItem.discount || 0);
@@ -184,7 +221,6 @@ function TransactionForm() {
         return itemsTotal + parseFloat(formData.shipping_charges || 0) - parseFloat(formData.txn_discount || 0);
     }, [formData.items, formData.shipping_charges, formData.txn_discount]);
 
-    // Auto-fill paid amount when checkbox is enabled
     useEffect(() => {
         if (autofillPaid) {
             setFormData(prev => ({ ...prev, paid_amount: totalAmount }));
@@ -218,12 +254,12 @@ function TransactionForm() {
         setSubmitError('');
 
         try {
-            // Combine date and time into ISO datetime string
             const dateTimeString = `${formData.transaction_date}T${formData.transaction_time}:00`;
             const transactionDateTime = new Date(dateTimeString);
 
             const payload = {
                 ...formData,
+                party: formData.party?.id || null,
                 transaction_date: transactionDateTime.toISOString(),
                 shipping_charges: parseFloat(formData.shipping_charges || 0),
                 txn_discount: parseFloat(formData.txn_discount || 0),
@@ -242,7 +278,6 @@ function TransactionForm() {
                 }))
             };
 
-            // Remove the transaction_time field as it's not part of the backend schema
             delete payload.transaction_time;
 
             if (isEdit) {
@@ -266,263 +301,330 @@ function TransactionForm() {
     };
 
     if (loading && !formData.party && isEdit) {
-        return <div className="loading">Loading transaction...</div>;
+        return (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}>
+                <CircularProgress />
+                <Typography variant="h6" sx={{ ml: 2 }}>Loading transaction...</Typography>
+            </Box>
+        );
     }
 
     return (
-        <div className="transaction-form-container">
-            <div className="form-header">
-                <h1>
+        <Box sx={{ p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Typography variant="h4" component="h1">
                     {formData.transaction_type === 'PURCHASE' ? '📥 New Purchase' : '📤 New Sale'}
                     {isEdit ? ' (Edit)' : ''}
-                </h1>
-                <button type="button" onClick={() => navigate('/transactions')} className="btn-close">✕</button>
-            </div>
+                </Typography>
+                <IconButton onClick={() => navigate('/transactions')} color="secondary">
+                    <CloseIcon />
+                </IconButton>
+            </Box>
 
-            {submitError && <div className="alert alert-error">{submitError}</div>}
+            {submitError && <Alert severity="error" sx={{ mb: 2 }}>{submitError}</Alert>}
 
-            <form onSubmit={handleSubmit} className="transaction-form">
-                <div className="form-top-section">
-                    <div className="form-group">
-                        <label>Party / Contact *</label>
-                        <select
+            <Paper component="form" onSubmit={handleSubmit} sx={{ p: 3 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 3, mb: 3 }}>
+                    <FormControl fullWidth error={!!errors.party}>
+                        {/* <InputLabel id="party-select-label">Party / Contact *</InputLabel> */}
+                        {/* <Select
+                            labelId="party-select-label"
+                            id="party"
                             name="party"
                             value={formData.party}
+                            label="Party / Contact *"
                             onChange={handleChange}
-                            className={errors.party ? 'error' : ''}
                             required
                         >
-                            <option value="">Select a Party</option>
+                            <MenuItem value=""><em>Select a Party</em></MenuItem>
                             {parties.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} ({p.party_type})</option>
+                                <MenuItem key={p.id} value={p.id}>{p.name} ({p.party_type})</MenuItem>
                             ))}
-                        </select>
-                        {errors.party && <span className="error-text">{errors.party}</span>}
-                    </div>
+                        </Select> */}
+                        {errors.party && <Typography color="error" variant="caption">{errors.party}</Typography>}
 
-                    <div className="form-group">
-                        <label>Date *</label>
-                        <input
-                            type="date"
-                            name="transaction_date"
-                            value={formData.transaction_date}
-                            onChange={handleChange}
-                            required
+
+                        <Autocomplete
+                            id="party"
+                            name="party"
+                            value={formData.party}
+                            options={parties}
+                            getOptionLabel={(option) => option?.name || ''}
+                            isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                            onChange={(event, newValue) => {
+                                setFormData(prev => ({ ...prev, party: newValue }));
+                                if (errors.party) {
+                                    setErrors(prev => ({ ...prev, party: '' }));
+                                }
+                            }}
+                            renderInput={(params) => (
+                                <TextField
+                                    {...params}
+                                    label="Select Party"
+                                    required
+                                    error={!!errors.party}
+                                    helperText={errors.party}
+                                    inputProps={{
+                                        ...params.inputProps,
+                                        'aria-label': 'select-party',
+                                    }}
+                                />
+                            )}
                         />
-                    </div>
+                    </FormControl>
 
-                    <div className="form-group">
-                        <label>Time *</label>
-                        <input
-                            type="time"
-                            name="transaction_time"
-                            value={formData.transaction_time}
-                            onChange={handleChange}
-                            required
-                        />
-                    </div>
+                    <TextField
+                        fullWidth
+                        label="Date *"
+                        type="date"
+                        name="transaction_date"
+                        value={formData.transaction_date}
+                        onChange={handleChange}
+                        required
+                        InputLabelProps={{ shrink: true }}
+                    />
 
-                    <div className="form-group full-width">
-                        <label>Reference / Notes</label>
-                        <input
-                            type="text"
-                            name="notes"
-                            value={formData.notes}
-                            onChange={handleChange}
-                            placeholder="Optional notes or reference number"
-                        />
-                    </div>
-                </div>
+                    <TextField
+                        fullWidth
+                        label="Time *"
+                        type="time"
+                        name="transaction_time"
+                        value={formData.transaction_time}
+                        onChange={handleChange}
+                        required
+                        InputLabelProps={{ shrink: true }}
+                    />
 
-                <div className="items-section">
-                    <table className="items-table">
-                        <thead>
-                            <tr>
-                                <th>Item</th>
-                                <th>Batch</th>
-                                <th width="100">Quantity</th>
-                                <th width="120">Rate</th>
-                                <th width="100">Discount</th>
-                                <th width="120">Amount</th>
-                                <th width="50"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {formData.items.map((item, index) => (
-                                <tr key={index}>
-                                    <td>
-                                        <select
+                    <TextField
+                        fullWidth
+                        label="Reference / Notes"
+                        name="notes"
+                        value={formData.notes}
+                        onChange={handleChange}
+                        placeholder="Optional notes or reference number"
+                        sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}
+                    />
+                </Box>
+
+                <Typography variant="h6" gutterBottom sx={{ mt: 4, mb: 2 }}>Items</Typography>
+                <TableContainer component={Paper} sx={{ mb: 3 }}>
+                    <Table size="small">
+                        <TableHead>
+                            <TableRow>
+                                <TableCell>Item</TableCell>
+                                <TableCell>Batch</TableCell>
+                                <TableCell sx={{ width: 100 }}>Quantity</TableCell>
+                                <TableCell sx={{ width: 120 }}>Rate</TableCell>
+                                <TableCell sx={{ width: 100 }}>Discount</TableCell>
+                                <TableCell sx={{ width: 120 }}>Amount</TableCell>
+                                <TableCell sx={{ width: 50 }}></TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {formData.items.map((item, index) => {
+                                const selectedItem = allItems.find(i => i.id === parseInt(item.item));
+                                const isBatchTracking = selectedItem?.is_batch_tracking;
+                                const itemUnit = selectedItem?.unit?.short_name || '';
+
+                                return (
+                                    <TableRow key={index}>
+                                        <TableCell>
+                                            <FormControl fullWidth size="small">
+                                                <Autocomplete
+                                                    value={selectedItem || null}
+                                                    options={allItems}
+                                                    getOptionLabel={(option) => option?.name || ''}
+                                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                                    onChange={(event, newValue) => {
+                                                        const newId = newValue ? newValue.id : ''
+                                                        handleItemChange(index, 'item', newId)
+                                                    }}
+                                                    sx={{ width: 300 }}
+                                                    renderInput={(params) => (
+                                                        <TextField
+                                                            {...params}
+                                                            label="Select Item"
+                                                            required
+                                                            size="small"
+                                                            inputProps={{
+                                                                ...params.inputProps,
+                                                                'aria-label': `select-item-${index}`,
+                                                            }}
+                                                        />
+                                                    )}
+                                                />
+                                                {/* <Select
                                             value={item.item}
                                             onChange={(e) => handleItemChange(index, 'item', e.target.value)}
+                                                    displayEmpty
                                             required
                                         >
-                                            <option value="">Select Item</option>
+                                                    <MenuItem value=""><em>Select Item</em></MenuItem>
                                             {allItems.map(i => (
-                                                <option key={i.id} value={i.id}>{i.name}</option>
-                                            ))}
-                                        </select>
-                                    </td>
-                                    <td className="batch-cell">
-                                        {item.item && allItems.find(i => i.id === parseInt(item.item))?.is_batch_tracking ? (
-                                            <div className="batch-info-container">
-                                                <button
-                                                    type="button"
-                                                    className={`btn-split-batch ${item.batch_details?.length > 0 ? 'active' : ''}`}
+                                                        <MenuItem key={i.id} value={i.id}>{i.name}</MenuItem>
+                                                    ))}
+                                                </Select> */}
+                                            </FormControl>
+                                        </TableCell>
+                                        <TableCell>
+                                            {isBatchTracking ? (
+                                                <MuiButton
+                                                    variant="outlined"
+                                                    size="small"
                                                     onClick={() => setActiveBatchItemIndex(index)}
+                                                    sx={{ textTransform: 'none' }}
+                                                    startIcon={<InventoryIcon />}
                                                 >
                                                     {item.batch_details?.length > 0
-                                                        ? `📦 Split (${item.batch_details.length})`
-                                                        : (item.batch_number ? `📦 ${item.batch_number}` : '📦 Select Batch')}
-                                                </button>
-                                                {item.batch_details?.length > 0 && (
-                                                    <div className="batch-summary-text">
-                                                        {item.batch_details.reduce((sum, d) => sum + parseFloat(d.quantity || 0), 0)} units assigned
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <span className="text-muted small">-</span>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <input
-                                            type="number"
-                                            value={item.quantity}
-                                            onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                                            step="0.01"
-                                            min="0.01"
-                                            required
-                                        />
-                                    </td>
-                                    <td>
-                                        <div className="input-with-symbol">
-                                            <span>₹</span>
-                                            <input
+                                                        ? `Split (${item.batch_details.length})`
+                                                        : (item.batch_number ? `${item.batch_number}` : 'Select Batch')}
+                                                </MuiButton>
+                                            ) : (
+                                                <Typography variant="body2" color="text.secondary">-</Typography>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                fullWidth
+                                                size="small"
+                                                type="number"
+                                                value={item.quantity}
+                                                onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                                                required
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                fullWidth
+                                                size="small"
                                                 type="number"
                                                 value={item.rate}
                                                 onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
-                                                step="0.01"
+                                                InputProps={{
+                                                    startAdornment: <InputAdornment position="start">₹</InputAdornment>,
+                                                }}
                                             />
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input
-                                            type="number"
-                                            value={item.discount}
-                                            onChange={(e) => handleItemChange(index, 'discount', e.target.value)}
-                                            step="0.01"
-                                        />
-                                    </td>
-                                    <td className="amount-col">
-                                        ₹{parseFloat(item.amount || 0).toFixed(2)}
-                                    </td>
-                                    <td>
-                                        <button
-                                            type="button"
-                                            onClick={() => removeItemRow(index)}
-                                            className="btn-remove"
-                                            disabled={formData.items.length <= 1}
-                                        >✕</button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    <button type="button" onClick={addItemRow} className="btn-add-item">
-                        + Add Another Item
-                    </button>
-                </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                fullWidth
+                                                size="small"
+                                                type="number"
+                                                value={item.discount}
+                                                onChange={(e) => handleItemChange(index, 'discount', e.target.value)}
+                                                inputProps={{ step: "0.01" }}
+                                                InputProps={{
+                                                    startAdornment: <InputAdornment position="start">₹</InputAdornment>,
+                                                }}
+                                            />
+                                        </TableCell>
+                                        <TableCell align="right">
+                                            <Typography variant="body2" sx={{ fontWeight: 'bold' }}>₹{parseFloat(item.amount || 0).toFixed(2)}</Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <IconButton onClick={() => removeItemRow(index)} color="error" disabled={formData.items.length <= 1}>
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+                <MuiButton onClick={addItemRow} startIcon={<AddIcon />}>Add Another Item</MuiButton>
 
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3, mt: 4 }}>
+                    <Paper elevation={1} sx={{ p: 2 }}>
+                        <Typography variant="h6" gutterBottom>Summary</Typography>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                            <Typography variant="subtitle2">Shipping Charges:</Typography>
+                            <TextField
+                                size="small"
+                                name="shipping_charges"
+                                value={formData.shipping_charges}
+                                onChange={handleChange}
+                                type="number"
+                                inputProps={{ step: "0.01", min: "0" }}
+                                InputProps={{
+                                    startAdornment: <InputAdornment position="start">₹</InputAdornment>,
+                                }}
+                                sx={{ width: 150 }}
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                            <Typography variant="subtitle2">Transaction Discount:</Typography>
+                            <TextField
+                                size="small"
+                                name="txn_discount"
+                                value={formData.txn_discount}
+                                onChange={handleChange}
+                                type="number"
+                                inputProps={{ step: "0.01", min: "0" }}
+                                InputProps={{
+                                    startAdornment: <InputAdornment position="start">₹</InputAdornment>,
+                                }}
+                                sx={{ width: 150 }}
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2, borderTop: '1px solid', borderColor: 'divider', pt: 1 }}>
+                            <Typography variant="h6">Total Amount:</Typography>
+                            <Typography variant="h6">₹{totalAmount.toFixed(2)}</Typography>
+                        </Box>
+                    </Paper>
 
-                <div className="form-summary">
-                    <div className="summary-grid">
-                        <div className="form-group">
-                            <label>Shipping Charges</label>
-                            <div className="input-with-symbol">
-                                <span>₹</span>
-                                <input
-                                    type="number"
-                                    name="shipping_charges"
-                                    value={formData.shipping_charges}
-                                    onChange={handleChange}
-                                    step="0.01"
-                                    min="0"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="form-group">
-                            <label>Transaction Discount</label>
-                            <div className="input-with-symbol">
-                                <span>₹</span>
-                                <input
-                                    type="number"
-                                    name="txn_discount"
-                                    value={formData.txn_discount}
-                                    onChange={handleChange}
-                                    step="0.01"
-                                    min="0"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="summary-total-box">
-                            <div className="total-label">Total Amount</div>
-                            <div className="total-value">₹{totalAmount.toFixed(2)}</div>
-                        </div>
-
-                        <div className="form-group paid-amount-group">
-                            <label>
-                                {formData.transaction_type === 'PURCHASE' ? 'Amount Paid' : 'Amount Received'}
-                            </label>
-                            <div className="paid-amount-wrapper">
-                                <div className="input-with-symbol">
-                                    <span>₹</span>
-                                    <input
-                                        type="number"
-                                        name="paid_amount"
-                                        value={formData.paid_amount}
-                                        onChange={(e) => {
-                                            handleChange(e);
-                                            // Uncheck autofill if user manually edits
-                                            if (autofillPaid) setAutofillPaid(false);
-                                        }}
-                                        step="0.01"
-                                        min="0"
-                                    />
-                                </div>
-                                <label className="checkbox-label">
-                                    <input
-                                        type="checkbox"
+                    <Paper elevation={1} sx={{ p: 2 }}>
+                        <Typography variant="h6" gutterBottom>{formData.transaction_type === 'PURCHASE' ? 'Amount Paid' : 'Amount Received'}</Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <TextField
+                                fullWidth
+                                size="small"
+                                name="paid_amount"
+                                value={formData.paid_amount}
+                                onChange={(e) => {
+                                    handleChange(e);
+                                    if (autofillPaid) setAutofillPaid(false);
+                                }}
+                                type="number"
+                                inputProps={{ step: "0.01", min: "0" }}
+                                InputProps={{
+                                    startAdornment: <InputAdornment position="start">₹</InputAdornment>,
+                                }}
+                            />
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
                                         checked={autofillPaid}
                                         onChange={(e) => setAutofillPaid(e.target.checked)}
                                     />
-                                    <span>Use full amount</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div className="balance-display">
-                            <span className="balance-label">Balance Due:</span>
-                            <span className={`balance-value ${(totalAmount - formData.paid_amount) > 0 ? 'pending' : 'settled'}`}>
+                                }
+                                label="Use full amount"
+                            />
+                        </Box>
+                        <Box sx={{ mt: 2, p: 1, bgcolor: (totalAmount - formData.paid_amount) > 0 ? 'warning.light' : 'success.light', borderRadius: 1 }}>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Balance Due:</Typography>
+                            <Typography variant="h6" sx={{ fontWeight: 'bold' }} color={(totalAmount - formData.paid_amount) > 0 ? 'warning.dark' : 'success.dark'}>
                                 ₹{Math.abs(totalAmount - formData.paid_amount).toFixed(2)}
-                                {(totalAmount - formData.paid_amount) > 0 && <span className="balance-tag">Pending</span>}
-                                {(totalAmount - formData.paid_amount) === 0 && <span className="balance-tag settled">Paid</span>}
-                                {(totalAmount - formData.paid_amount) < 0 && <span className="balance-tag excess">Excess</span>}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                                <Chip
+                                    label={(totalAmount - formData.paid_amount) > 0 ? 'Pending' : (totalAmount - formData.paid_amount) === 0 ? 'Paid' : 'Excess'}
+                                    size="small"
+                                    color={(totalAmount - formData.paid_amount) > 0 ? 'warning' : (totalAmount - formData.paid_amount) === 0 ? 'success' : 'primary'}
+                                    sx={{ ml: 1 }}
+                                />
+                            </Typography>
+                        </Box>
+                    </Paper>
+                </Box>
 
-                <div className="form-actions">
-                    <button type="button" onClick={() => navigate('/transactions')} className="btn-secondary">
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 3 }}>
+                    <MuiButton type="button" onClick={() => navigate('/transactions')} variant="outlined" color="secondary" disabled={loading} startIcon={<CancelIcon />}>
                         Cancel
-                    </button>
-                    <button type="submit" className="btn-primary" disabled={loading}>
+                    </MuiButton>
+                    <MuiButton type="submit" variant="contained" color="primary" disabled={loading} startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}>
                         {loading ? 'Saving...' : (isEdit ? 'Update Transaction' : 'Save Transaction')}
-                    </button>
-                </div>
-            </form>
+                    </MuiButton>
+                </Box>
+            </Paper>
 
             {/* Batch Split Modal */}
             {activeBatchItemIndex !== null && (
@@ -539,7 +641,7 @@ function TransactionForm() {
                     allItems={allItems}
                 />
             )}
-        </div>
+        </Box>
     );
 }
 
@@ -570,128 +672,158 @@ function BatchSplitModal({ item, availableBatches, onClose, onSave, transactionT
     const isMismatch = parseFloat(totalAssigned).toFixed(2) !== parseFloat(item.quantity).toFixed(2);
 
     const handleSave = () => {
-        // If user entered a new batch number, use that
         if (newBatchNumber.trim()) {
             onSave([], newBatchNumber.trim());
             return;
         }
 
-        // If there's only one batch and it's just the batch number, we can set that as the main batch_number
         if (details.length === 1 && details[0].batch) {
             const batchObj = availableBatches.find(b => b.batch === parseInt(details[0].batch));
             onSave([], batchObj ? batchObj.batch_number : '');
         } else {
-            // Filter out empty rows
             const validDetails = details.filter(d => d.batch && d.quantity > 0);
             onSave(validDetails, '');
         }
     };
 
     return (
-        <div className="modal-backdrop">
-            <div className="batch-split-modal">
-                <div className="modal-header">
-                    <h3>Select Batches for {itemName}</h3>
-                    <button onClick={onClose} className="btn-close">✕</button>
-                </div>
-
-                <div style={{ marginBottom: '1rem', padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', fontSize: '0.9rem' }}>
+        <Dialog open={true} onClose={onClose} maxWidth="md" fullWidth>
+            <DialogTitle>
+                Select Batches for {itemName}
+                <IconButton
+                    aria-label="close"
+                    onClick={onClose}
+                    sx={{
+                        position: 'absolute',
+                        right: 8,
+                        top: 8,
+                        color: (theme) => theme.palette.grey[500],
+                    }}
+                >
+                    <CloseIcon />
+                </IconButton>
+            </DialogTitle>
+            <DialogContent dividers>
+                <Alert severity="info" sx={{ mb: 2 }}>
                     <strong>Line Quantity:</strong> {item.quantity} units
-                </div>
+                </Alert>
 
-                {/* Option to create new batch */}
                 {transactionType === 'PURCHASE' && (
-                    <div style={{ marginBottom: '1rem' }}>
-                        <button
+                    <Box sx={{ mb: 2 }}>
+                        <MuiButton
                             type="button"
                             onClick={() => setShowNewBatchInput(!showNewBatchInput)}
-                            className="btn-secondary"
-                            style={{ fontSize: '0.9rem' }}
+                            variant="outlined"
+                            size="small"
+                            sx={{ mb: 1 }}
                         >
                             {showNewBatchInput ? '- Cancel New Batch' : '+ Create New Batch'}
-                        </button>
+                        </MuiButton>
 
                         {showNewBatchInput && (
-                            <div style={{ marginTop: '0.5rem' }}>
-                                <input
-                                    type="text"
-                                    placeholder="Enter new batch number"
-                                    value={newBatchNumber}
-                                    onChange={(e) => setNewBatchNumber(e.target.value)}
-                                    style={{ width: '100%', padding: '0.5rem' }}
-                                />
-                            </div>
+                            <TextField
+                                fullWidth
+                                size="small"
+                                placeholder="Enter new batch number"
+                                value={newBatchNumber}
+                                onChange={(e) => setNewBatchNumber(e.target.value)}
+                                sx={{ mt: 1 }}
+                            />
                         )}
-                    </div>
+                    </Box>
                 )}
 
                 {!showNewBatchInput && (
                     <>
-                        <table className="batch-split-table">
-                            <thead>
-                                <tr>
-                                    <th>Batch</th>
-                                    <th width="120">Quantity</th>
-                                    <th width="40"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {details.map((detail, idx) => (
-                                    <tr key={idx}>
-                                        <td>
-                                            <select
-                                                value={detail.batch}
-                                                onChange={(e) => updateDetail(idx, 'batch', e.target.value)}
-                                            >
-                                                <option value="">Select Batch</option>
-                                                {availableBatches.map(b => (
-                                                    <option key={b.batch} value={b.batch}>
-                                                        {b.batch_number} (Stock: {b.current_stock})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </td>
-                                        <td>
-                                            <input
-                                                type="number"
-                                                value={detail.quantity}
-                                                onChange={(e) => updateDetail(idx, 'quantity', e.target.value)}
-                                                step="0.01"
-                                            />
-                                        </td>
-                                        <td>
-                                            <button onClick={() => removeBatchRow(idx)} disabled={details.length <= 1} className="btn-remove">✕</button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                        <TableContainer component={Paper} sx={{ mb: 2 }}>
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell sx={{ width: '60%' }}>Batch</TableCell>
+                                        <TableCell sx={{ width: '30%' }}>Quantity</TableCell>
+                                        <TableCell sx={{ width: '10%' }}></TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {details.map((detail, idx) => {
+                                        const batchItem = availableBatches.find(b => b.batch === parseInt(detail.batch));
+                                        return (
+                                            <TableRow key={idx}>
+                                                <TableCell>
+                                                    <FormControl fullWidth size="small">
+                                                        <Select
+                                                            value={detail.batch}
+                                                            onChange={(e) => updateDetail(idx, 'batch', e.target.value)}
+                                                            displayEmpty
+                                                        >
+                                                            <MenuItem value=""><em>Select Batch</em></MenuItem>
+                                                            {availableBatches.map(b => (
+                                                                <MenuItem key={b.batch} value={b.batch}>
+                                                                    {b.batch_number} (Stock: {b.current_stock})
+                                                                </MenuItem>
+                                                            ))}
+                                                        </Select>
+                                                    </FormControl>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <TextField
+                                                        fullWidth
+                                                        size="small"
+                                                        type="number"
+                                                        value={detail.quantity}
+                                                        onChange={(e) => updateDetail(idx, 'quantity', e.target.value)}
+                                                        inputProps={{ step: "0.01" }}
+                                                    />
+                                                </TableCell>
+                                                <TableCell align="center">
+                                                    <IconButton onClick={() => removeBatchRow(idx)} disabled={details.length <= 1} color="error" size="small">
+                                                        <DeleteIcon fontSize="small" />
+                                                    </IconButton>
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
 
-                        <button type="button" onClick={addBatchRow} className="btn-add-batch">
-                            + Add Another Batch
-                        </button>
+                        <MuiButton type="button" onClick={addBatchRow} startIcon={<AddIcon />}>Add Another Batch</MuiButton>
 
                         {isMismatch && (
-                            <div className="warning-text">
-                                ⚠️ Total quantity ({totalAssigned}) does not match line quantity ({item.quantity})
-                            </div>
+                            <Alert severity="warning" sx={{ mt: 2 }}>
+                                ⚠️ Total quantity ({totalAssigned.toFixed(2)}) does not match line quantity ({item.quantity.toFixed(2)})
+                            </Alert>
                         )}
                     </>
                 )}
-
-                <div className="modal-footer">
-                    <button onClick={onClose} className="btn-secondary">Cancel</button>
-                    <button
-                        onClick={handleSave}
-                        className="btn-primary"
-                        disabled={!showNewBatchInput && details.some(d => !d.batch || d.quantity <= 0)}
-                    >
-                        Apply Batches
-                    </button>
-                </div>
-            </div>
-        </div>
+            </DialogContent>
+            <DialogActions>
+                <MuiButton onClick={onClose} variant="outlined" color="secondary" startIcon={<CancelIcon />}>Cancel</MuiButton>
+                <MuiButton
+                    onClick={handleSave}
+                    variant="contained"
+                    color="primary"
+                    disabled={!showNewBatchInput && (isMismatch || details.some(d => !d.batch || d.quantity <= 0))}
+                    startIcon={<SaveIcon />}
+                >
+                    Apply Batches
+                </MuiButton>
+            </DialogActions>
+        </Dialog>
     );
 }
+
+TransactionForm.propTypes = {
+    // No explicit props, as it's a page component, but keep for consistency if it were to receive props.
+};
+
+BatchSplitModal.propTypes = {
+    item: PropTypes.object.isRequired,
+    availableBatches: PropTypes.array.isRequired,
+    onClose: PropTypes.func.isRequired,
+    onSave: PropTypes.func.isRequired,
+    transactionType: PropTypes.string.isRequired,
+    allItems: PropTypes.array.isRequired,
+};
 
 export default TransactionForm;
