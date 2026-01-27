@@ -10,6 +10,9 @@ import BulkItemForm from './components/items/BulkItemForm.jsx';
 import TransactionList from './components/transactions/TransactionList.jsx';
 import TransactionDetail from './components/transactions/TransactionDetail.jsx';
 import TransactionForm from './components/transactions/TransactionForm.jsx';
+import ProfitLossReport from './components/reports/ProfitLossReport.jsx';
+import ReportsList from './components/reports/ReportsList.jsx';
+import ItemWiseProfitLossReport from './components/reports/ItemWiseProfitLossReport.jsx';
 import MasterData from './components/MasterData';
 import ComponentShowcase from './components/ui/ComponentShowcase.jsx';
 
@@ -24,6 +27,7 @@ import InventoryIcon from '@mui/icons-material/Inventory';
 import BookIcon from '@mui/icons-material/Book';
 import PaidIcon from '@mui/icons-material/Paid';
 import PaletteIcon from '@mui/icons-material/Palette';
+import AssessmentIcon from '@mui/icons-material/Assessment';
 
 // Removed import './App.css';
 
@@ -112,6 +116,20 @@ function AppContent() {
                     cursor: 'pointer',
                     '&:hover': { bgcolor: 'action.hover' },
                   }}
+                  onClick={() => navigate('/reports')}
+                >
+                  <AssessmentIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h6" gutterBottom>Reports</Typography>
+                  <Typography variant="body2" color="text.secondary">Profit & Loss Analysis</Typography>
+                </Paper>
+                <Paper
+                  elevation={3}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'action.hover' },
+                  }}
                   onClick={() => navigate('/master-data')}
                 >
                   <BookIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
@@ -158,6 +176,10 @@ function AppContent() {
         <Route path="/transactions/sales/new" element={<TransactionForm />} />
         <Route path="/transactions/:id" element={<TransactionDetail />} />
         <Route path="/transactions/:id/edit" element={<TransactionForm />} />
+
+        <Route path="/reports" element={<ReportsList />} />
+        <Route path="/reports/profit-loss" element={<ProfitLossReport />} />
+        <Route path="/reports/item-profit-loss" element={<ItemWiseProfitLossReport />} />
       </Route>
     </Routes>
   );

@@ -14,11 +14,10 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import CancelIcon from '@mui/icons-material/Cancel';
 
-// Removed import './DeleteConfirmationModal.css';
 
 function DeleteConfirmationModal({ isOpen, onClose, onConfirm, itemName, itemType = 'party' }) {
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Confirm Deletion" size="small">
+        <Modal isOpen={isOpen} onClose={onClose} title="Confirm Deletion" size="md">
             <DialogContent dividers sx={{ textAlign: 'center', p: 3 }}>
                 <WarningAmberIcon sx={{ fontSize: 60, color: 'warning.main', mb: 2 }} />
                 <Typography variant="h5" component="h3" gutterBottom>

@@ -38,8 +38,9 @@ function Layout() {
     const menuItems = [
         { text: 'Parties', icon: <PeopleIcon />, path: '/parties' },
         { text: 'Items', icon: <InventoryIcon />, path: '/items' },
-        { text: 'Master Data', icon: <BookIcon />, path: '/master-data' },
         { text: 'Transactions', icon: <PaidIcon />, path: '/transactions' },
+        { text: 'Reports', icon: <AssessmentIcon />, path: '/reports' },
+        { text: 'Master Data', icon: <BookIcon />, path: '/master-data' },
     ];
 
     const drawer = (

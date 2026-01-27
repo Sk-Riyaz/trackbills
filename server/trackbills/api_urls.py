@@ -6,6 +6,7 @@ from parties.api_views import PartyViewSet
 from items.api_views import ItemViewSet, BatchViewSet, CategoryViewSet, UnitViewSet
 from transactions.api_views import TransactionViewSet
 from manufacturing.api_views import RecipeViewSet, ManufacturingView, ProductionOrderDeleteView
+from reports.api_views import ReportViewSet
 
 # from manufacturing.api_views import BOMViewSet, ProductionOrderViewSet, StockLedgerViewSet
 
@@ -18,6 +19,7 @@ router.register(r'units', UnitViewSet, basename='units')
 router.register(r'batches', BatchViewSet, basename='batch')
 router.register(r'transactions', TransactionViewSet, basename='transaction')
 router.register(r'recipes', RecipeViewSet, basename='recipe')
+router.register(r'reports', ReportViewSet, basename='report')
 # router.register(r'boms', BOMViewSet, basename='bom')
 # router.register(r'production-orders', ProductionOrderViewSet, basename='production-order')
 # router.register(r'stock-ledger', StockLedgerViewSet, basename='stock-ledger')
