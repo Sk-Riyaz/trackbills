@@ -17,6 +17,12 @@ const ReportsList = () => {
             description: 'Detailed profitability analysis per product.',
             icon: <AssessmentIcon sx={{ fontSize: 60, color: 'secondary.main' }} />,
             path: '/reports/item-profit-loss'
+        },
+        {
+            title: 'Bill-wise Profit & Loss',
+            description: 'Profitability analysis per invoice.',
+            icon: <AssessmentIcon sx={{ fontSize: 60, color: 'info.main' }} />,
+            path: '/reports/bill-profit-loss'
         }
     ];
 

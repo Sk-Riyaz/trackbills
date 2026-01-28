@@ -13,6 +13,7 @@ import TransactionForm from './components/transactions/TransactionForm.jsx';
 import ProfitLossReport from './components/reports/ProfitLossReport.jsx';
 import ReportsList from './components/reports/ReportsList.jsx';
 import ItemWiseProfitLossReport from './components/reports/ItemWiseProfitLossReport.jsx';
+import BillWiseProfitReport from './components/reports/BillWiseProfitReport.jsx';
 import MasterData from './components/MasterData';
 import ComponentShowcase from './components/ui/ComponentShowcase.jsx';
 
@@ -180,6 +181,7 @@ function AppContent() {
         <Route path="/reports" element={<ReportsList />} />
         <Route path="/reports/profit-loss" element={<ProfitLossReport />} />
         <Route path="/reports/item-profit-loss" element={<ItemWiseProfitLossReport />} />
+        <Route path="/reports/bill-profit-loss" element={<BillWiseProfitReport />} />
       </Route>
     </Routes>
   );
