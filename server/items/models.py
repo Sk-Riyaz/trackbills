@@ -1,39 +1,35 @@
 from enum import unique
 from django.db import models
 from organizations.models import Organization
-from trackbills.tenant_utils import TenantAwareModelMixin, TenantManager
+from trackbills.tenant_utils import TenantAwareModel, TenantManager
 from django.db.models.functions import Lower
 from django.utils import timezone
 
 
-class Unit(TenantAwareModelMixin, models.Model):
+class Unit(TenantAwareModel):
     name = models.CharField(max_length=10)
     short_name = models.CharField(max_length=10)
     is_deletable = models.BooleanField(default=True)
     is_editable = models.BooleanField(default=True)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='units', null=True, blank=True)
+    # organization moved to base model
 
     def __str__(self):
         return self.name
 
-    objects = TenantManager()
 
-
-class Category(TenantAwareModelMixin, models.Model):
+class Category(TenantAwareModel):
     name = models.CharField(max_length=100, unique=True)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='categories', null=True, blank=True)
+    # organization moved to base model
 
     def __str__(self):
         return self.name
 
-    objects = TenantManager()
 
-
-class Item(TenantAwareModelMixin, models.Model):
+class Item(TenantAwareModel):
     """Model for Items"""
 
     name = models.CharField(max_length=200)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='items', null=True, blank=True)
+    # organization moved to base model
     code = models.CharField(max_length=50, blank=True, null=True, help_text="SKU/Item Code")
     description = models.TextField(blank=True, null=True)
     unit = models.ForeignKey(Unit, blank=True, null=True, on_delete=models.PROTECT)
@@ -80,8 +76,7 @@ class Item(TenantAwareModelMixin, models.Model):
         help_text="Weighted average cost per unit (for manufacturing)"
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # created_at and updated_at moved to base model
 
     class Meta:
         db_table = 'items'
@@ -99,8 +94,6 @@ class Item(TenantAwareModelMixin, models.Model):
             )
         ]
 
-    objects = TenantManager()
-
     def __str__(self):
         return f"{self.name} ({self.code or 'No Code'})"
 
@@ -112,24 +105,21 @@ class Item(TenantAwareModelMixin, models.Model):
         return self.unit.name if self.unit else None
 
 
-class Batch(TenantAwareModelMixin, models.Model):
+class Batch(TenantAwareModel):
     """Model for Item batches - optional batch tracking per Item"""
 
     items = models.ManyToManyField(Item, through='ItemBatch', related_name='batches', blank=True)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='batches', null=True, blank=True)
+    # organization moved to base model
     batch_number = models.CharField(max_length=50, unique=True)
     manufacturing_date = models.DateField(blank=True, null=True)
     expiry_date = models.DateField(blank=True, null=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # created_at and updated_at moved to base model
 
     class Meta:
         db_table = 'batches'
         ordering = ['-created_at']  # LIFO ordering for purchases
         verbose_name_plural = "Stock Tracking"
-
-    objects = TenantManager()
 
     def __str__(self):
         return self.batch_number

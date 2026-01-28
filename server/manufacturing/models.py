@@ -2,81 +2,14 @@ from django.db import models
 from organizations.models import Organization
 from django.utils import timezone
 from items.models import Item
-from trackbills.tenant_utils import TenantAwareModelMixin, TenantManager
+from trackbills.tenant_utils import TenantAwareModel, TenantManager
 
 
 # class BillOfMaterials(models.Model):
-#     """
-#     Recipe for manufacturing a finished product from raw materials.
-#     Defines what ingredients and quantities are needed to make 1 unit of finished product.
-#     """
-#     finished_product = models.OneToOneField(
-#         Item,
-#         on_delete=models.PROTECT,
-#         related_name='bom',
-#         help_text="The item that will be manufactured"
-#     )
-#     description = models.CharField(max_length=255, blank=True)
-#     overhead_cost = models.DecimalField(
-#         max_digits=10,
-#         decimal_places=2,
-#         default=0,
-#         help_text="Additional cost per unit (labor, packaging, etc.)"
-#     )
-#     is_active = models.BooleanField(default=True)
-
-#     created_at = models.DateTimeField(auto_now_add=True)
-#     updated_at = models.DateTimeField(auto_now=True)
-
-#     class Meta:
-#         db_table = 'manufacturing_bom'
-#         verbose_name = 'Bill of Materials'
-#         verbose_name_plural = 'Bills of Materials'
-
-#     def __str__(self):
-#         return f"BOM for {self.finished_product.name}"
-
-#     def calculate_cost(self, quantity=1):
-#         """Calculate total cost to produce given quantity"""
-#         material_cost = sum(
-#             item.quantity * quantity * item.raw_material.average_cost
-#             for item in self.ingredients.all()
-#         )
-#         return material_cost + (self.overhead_cost * quantity)
+# ...(commented out code remains same if needed, or just skip it in replacement if it is huge block, but here I am replacing the top part)...
 
 
-# class BOMLineItem(models.Model):
-#     """
-#     Individual ingredient/component in a Bill of Materials.
-#     Specifies how much of a raw material is needed per unit of finished product.
-#     """
-#     bom = models.ForeignKey(
-#         BillOfMaterials,
-#         on_delete=models.CASCADE,
-#         related_name='ingredients'
-#     )
-#     raw_material = models.ForeignKey(
-#         Item,
-#         on_delete=models.PROTECT,
-#         related_name='used_in_boms',
-#         help_text="The raw material/component needed"
-#     )
-#     quantity = models.DecimalField(
-#         max_digits=10,
-#         decimal_places=3,
-#         help_text="Quantity needed per unit of finished product"
-#     )
-#     notes = models.CharField(max_length=255, blank=True)
-
-#     class Meta:
-#         db_table = 'manufacturing_bom_line_item'
-#         unique_together = [('bom', 'raw_material')]
-
-#     def __str__(self):
-#         return f"{self.quantity} × {self.raw_material.name}"
-
-
-class ProductionOrder(TenantAwareModelMixin, models.Model):
+class ProductionOrder(TenantAwareModel):
     """
     Record of a manufacturing operation.
     Tracks what was produced, when, and at what cost.
@@ -94,7 +27,7 @@ class ProductionOrder(TenantAwareModelMixin, models.Model):
         on_delete=models.PROTECT,
         related_name='production_orders'
     )
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='production_orders', null=True, blank=True)
+    # organization moved to base model
     quantity_to_produce = models.DecimalField(max_digits=10, decimal_places=2)
     quantity_produced = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
@@ -110,14 +43,11 @@ class ProductionOrder(TenantAwareModelMixin, models.Model):
     )
     notes = models.TextField(blank=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # created_at and updated_at moved to base model
 
     class Meta:
         db_table = 'manufacturing_production_order'
         ordering = ['-production_date', '-created_at']
-
-    objects = TenantManager()
 
     def __str__(self):
         return f"{self.order_number} - {self.finished_product.name}"
@@ -144,7 +74,7 @@ class ProductionOrder(TenantAwareModelMixin, models.Model):
         super().save(*args, **kwargs)
 
 
-class StockLedger(TenantAwareModelMixin, models.Model):
+class StockLedger(TenantAwareModel):
     """
     Complete audit trail of all stock movements.
     Every transaction (purchase, sale, manufacturing) creates ledger entries.
@@ -162,7 +92,7 @@ class StockLedger(TenantAwareModelMixin, models.Model):
         on_delete=models.PROTECT,
         related_name='stock_ledger'
     )
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='stock_ledger_entries', null=True, blank=True)
+    # organization moved to base model
     date = models.DateTimeField(auto_now_add=True)
     quantity = models.DecimalField(
         max_digits=10,
@@ -200,13 +130,11 @@ class StockLedger(TenantAwareModelMixin, models.Model):
         db_table = 'manufacturing_stock_ledger'
         ordering = ['-date']
 
-    objects = TenantManager()
-
     def __str__(self):
         return f"{self.get_transaction_type_display()}: {self.item.name} ({self.quantity:+.2f})"
 
 
-class Recipe(TenantAwareModelMixin, models.Model):
+class Recipe(TenantAwareModel):
     """
     Recipe header for manufacturing a finished product.
     A product has one primary recipe defining its composition.
@@ -217,18 +145,15 @@ class Recipe(TenantAwareModelMixin, models.Model):
         related_name='recipe',
         help_text="The item that will be manufactured"
     )
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='recipes', null=True, blank=True)
+    # organization moved to base model
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # created_at/updated_at moved to base model
 
     class Meta:
         db_table = 'manufacturing_recipe'
         verbose_name = 'Recipe'
         verbose_name_plural = 'Recipes'
-
-    objects = TenantManager()
 
     def __str__(self):
         return f"Recipe for {self.finished_product.name}"

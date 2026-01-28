@@ -1,6 +1,6 @@
 from django.db import models
 from organizations.models import Organization
-from trackbills.tenant_utils import TenantAwareModelMixin, TenantManager
+from trackbills.tenant_utils import TenantAwareModel, TenantManager
 from django.core.validators import RegexValidator
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -20,7 +20,7 @@ class Address(models.Model):
         return f"{self.line1}, {self.city}, {self.state}, {self.pincode}, {self.country}"
 
 
-class Party(TenantAwareModelMixin, models.Model):
+class Party(TenantAwareModel):
     """Model for customers and suppliers"""
 
     PARTY_TYPE_CHOICES = [
@@ -30,7 +30,7 @@ class Party(TenantAwareModelMixin, models.Model):
     ]
 
     name = models.CharField(max_length=200)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='parties', null=True, blank=True)
+    # organization moved to base model
     contact_no = models.CharField(max_length=15, blank=True, null=True,
                                   validators=[RegexValidator(regex=r'^\d{10}$')])
 
@@ -53,8 +53,7 @@ class Party(TenantAwareModelMixin, models.Model):
     # For future GST support
     gstin = models.CharField(max_length=15, blank=True, null=True, verbose_name="GSTIN")
 
-    created_at = models.DateTimeField(default=timezone.now, editable=False)
-    updated_at = models.DateTimeField(default=timezone.now, editable=False)
+    # created_at and updated_at moved to base model
 
     class Meta:
         db_table = "parties"
@@ -67,8 +66,6 @@ class Party(TenantAwareModelMixin, models.Model):
                 violation_error_message="A party with this name already exists."
             )
         ]
-    
-    objects = TenantManager()
 
     def __str__(self):
         return f"{self.name}"

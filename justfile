@@ -94,7 +94,6 @@ showmigrations:
 reset-db:
     cd server && rm -f db.sqlite3
     cd server && python manage.py migrate
-    cd server && {{python_path}} manage.py seed_initial_data
     @echo "Database reset complete. Create a new superuser with 'just createsuperuser'"
 
 # Reset migrations: delete migration files, remove db, remake migrations, and migrate
@@ -107,8 +106,6 @@ reset-migrations:
     cd server && {{python_path}} manage.py makemigrations parties items transactions manufacturing
     @echo "Applying migrations..."
     cd server && {{python_path}} manage.py migrate
-    @echo "Seeding initial data..."
-    cd server && {{python_path}} manage.py seed_initial_data
     @echo "Done. Don't forget to create a superuser with 'just createsuperuser'"
 
 lint:

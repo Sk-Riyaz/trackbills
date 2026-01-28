@@ -10,8 +10,8 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
-    list_display = ('name', 'code', 'unit', 'current_stock', 'purchase_price', 'sale_price')
-    list_filter = ('unit', 'categories')
+    list_display = ('name', 'code', 'organization', 'current_stock', 'is_manufacturing')
+    list_filter = ('is_manufacturing', 'organization')
     search_fields = ('name', 'code')
     readonly_fields = ['current_stock', 'created_at', 'updated_at']
 
