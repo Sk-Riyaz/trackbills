@@ -1,4 +1,6 @@
 from django.db import models
+from organizations.models import Organization
+from trackbills.tenant_utils import TenantAwareModelMixin, TenantManager
 from django.core.validators import RegexValidator
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -18,7 +20,7 @@ class Address(models.Model):
         return f"{self.line1}, {self.city}, {self.state}, {self.pincode}, {self.country}"
 
 
-class Party(models.Model):
+class Party(TenantAwareModelMixin, models.Model):
     """Model for customers and suppliers"""
 
     PARTY_TYPE_CHOICES = [
@@ -28,6 +30,7 @@ class Party(models.Model):
     ]
 
     name = models.CharField(max_length=200)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='parties', null=True, blank=True)
     contact_no = models.CharField(max_length=15, blank=True, null=True,
                                   validators=[RegexValidator(regex=r'^\d{10}$')])
 
@@ -64,6 +67,8 @@ class Party(models.Model):
                 violation_error_message="A party with this name already exists."
             )
         ]
+    
+    objects = TenantManager()
 
     def __str__(self):
         return f"{self.name}"

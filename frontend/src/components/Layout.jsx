@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import MuiAppBar from '@mui/material/AppBar';
 import MuiToolbar from '@mui/material/Toolbar';
@@ -12,6 +12,13 @@ import MuiBox from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import Divider from '@mui/material/Divider';
+import Tooltip from '@mui/material/Tooltip';
+import Avatar from '@mui/material/Avatar';
+import Menu from '@mui/material/Menu';
+import MuiMenuItem from '@mui/material/MenuItem';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import Logout from '@mui/icons-material/Logout';
+import authService from '../services/authService';
 
 // Icons
 import MenuIcon from '@mui/icons-material/Menu';
@@ -33,6 +40,30 @@ function Layout() {
 
     const handleDrawerToggle = () => {
         setMobileOpen(!mobileOpen);
+    };
+
+    const [user, setUser] = useState(null);
+    const [anchorEl, setAnchorEl] = useState(null);
+
+    useEffect(() => {
+        const fetchUser = async () => {
+            try {
+                const userData = await authService.getUser();
+                setUser(userData);
+            } catch (error) {
+                console.error("Failed to fetch user", error);
+            }
+        };
+        fetchUser();
+    }, []);
+
+    const handleClose = () => {
+        setAnchorEl(null);
+    };
+
+    const handleLogout = () => {
+        authService.logout();
+        handleClose();
     };
 
     const menuItems = [
@@ -166,17 +197,71 @@ function Layout() {
                     </MuiBox>
 
                     {/* Settings Button */}
-                    <IconButton
-                        color="inherit"
-                        onClick={() => navigate('/settings')}
-                        sx={{
-                            '&:hover': {
-                                bgcolor: 'action.hover',
+                    {/* User Menu & Settings */}
+                    <Tooltip title="Account settings">
+                        <IconButton
+                            onClick={(event) => setAnchorEl(event.currentTarget)}
+                            size="small"
+                            sx={{ ml: 2 }}
+                            aria-controls={Boolean(anchorEl) ? 'account-menu' : undefined}
+                            aria-haspopup="true"
+                            aria-expanded={Boolean(anchorEl) ? 'true' : undefined}
+                        >
+                            <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}>
+                                {user?.username?.charAt(0).toUpperCase() || 'U'}
+                            </Avatar>
+                        </IconButton>
+                    </Tooltip>
+
+                    <Menu
+                        anchorEl={anchorEl}
+                        id="account-menu"
+                        open={Boolean(anchorEl)}
+                        onClose={handleClose}
+                        onClick={handleClose}
+                        PaperProps={{
+                            elevation: 0,
+                            sx: {
+                                overflow: 'visible',
+                                filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
+                                mt: 1.5,
+                                '& .MuiAvatar-root': {
+                                    width: 32,
+                                    height: 32,
+                                    ml: -0.5,
+                                    mr: 1,
+                                },
+                                '&:before': {
+                                    content: '""',
+                                    display: 'block',
+                                    position: 'absolute',
+                                    top: 0,
+                                    right: 14,
+                                    width: 10,
+                                    height: 10,
+                                    bgcolor: 'background.paper',
+                                    transform: 'translateY(-50%) rotate(45deg)',
+                                    zIndex: 0,
+                                },
                             },
                         }}
+                        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+                        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
                     >
-                        <SettingsIcon />
-                    </IconButton>
+                        <MuiMenuItem onClick={() => navigate('/profile')}>
+                            <Avatar /> Profile
+                        </MuiMenuItem>
+                        <MuiMenuItem onClick={() => navigate('/settings')}>
+                            <SettingsIcon sx={{ mr: 1.5 }} /> Settings
+                        </MuiMenuItem>
+                        <Divider />
+                        <MuiMenuItem onClick={handleLogout}>
+                            <ListItemIcon>
+                                <Logout fontSize="small" />
+                            </ListItemIcon>
+                            Logout
+                        </MuiMenuItem>
+                    </Menu>
                 </MuiToolbar>
             </MuiAppBar>
 

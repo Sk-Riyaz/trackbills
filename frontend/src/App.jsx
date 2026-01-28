@@ -16,6 +16,9 @@ import ItemWiseProfitLossReport from './components/reports/ItemWiseProfitLossRep
 import BillWiseProfitReport from './components/reports/BillWiseProfitReport.jsx';
 import MasterData from './components/MasterData';
 import ComponentShowcase from './components/ui/ComponentShowcase.jsx';
+import { OrganizationSetup } from './components/auth/OrganizationSetup.jsx';
+import { RequireAuth } from './components/auth/RequireAuth.jsx';
+import { AuthenticationTitle as Login } from './components/auth/Login.jsx';
 
 // MUI Components
 import Box from '@mui/material/Box';
@@ -45,7 +48,17 @@ function AppContent() {
 
   return (
     <Routes>
-      <Route path="/" element={<Layout />}>
+      <Route path="/login" element={<Login />} />
+      <Route path="/setup-organization" element={
+        <RequireAuth>
+          <OrganizationSetup />
+        </RequireAuth>
+      } />
+      <Route path="/" element={
+        <RequireAuth>
+          <Layout />
+        </RequireAuth>
+      }>
         <Route
           index
           element={

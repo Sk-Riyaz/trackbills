@@ -1,4 +1,6 @@
 from django.db import models
+from organizations.models import Organization
+from trackbills.tenant_utils import TenantAwareModelMixin, TenantManager
 from django.utils import timezone
 from parties.models import Party
 from items.models import Item
@@ -7,7 +9,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class Transaction(models.Model):
+class Transaction(TenantAwareModelMixin, models.Model):
     """Model for purchase and sale transactions"""
 
     TRANSACTION_TYPE_CHOICES = [
@@ -18,6 +20,7 @@ class Transaction(models.Model):
     transaction_number = models.CharField(max_length=50, unique=True, editable=False)
     transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPE_CHOICES)
     party = models.ForeignKey(Party, on_delete=models.PROTECT, related_name='transactions')
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='transactions', null=True, blank=True)
     transaction_date = models.DateTimeField(default=timezone.now)
 
     # Financial fields
@@ -38,6 +41,8 @@ class Transaction(models.Model):
 
     class Meta:
         ordering = ['-transaction_date', '-created_at']
+
+    objects = TenantManager()
 
     def __str__(self):
         return f"{self.transaction_number} - {self.get_transaction_type_display()} - {self.party.name}"

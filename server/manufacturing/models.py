@@ -1,6 +1,8 @@
 from django.db import models
+from organizations.models import Organization
 from django.utils import timezone
 from items.models import Item
+from trackbills.tenant_utils import TenantAwareModelMixin, TenantManager
 
 
 # class BillOfMaterials(models.Model):
@@ -74,7 +76,7 @@ from items.models import Item
 #         return f"{self.quantity} × {self.raw_material.name}"
 
 
-class ProductionOrder(models.Model):
+class ProductionOrder(TenantAwareModelMixin, models.Model):
     """
     Record of a manufacturing operation.
     Tracks what was produced, when, and at what cost.
@@ -92,6 +94,7 @@ class ProductionOrder(models.Model):
         on_delete=models.PROTECT,
         related_name='production_orders'
     )
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='production_orders', null=True, blank=True)
     quantity_to_produce = models.DecimalField(max_digits=10, decimal_places=2)
     quantity_produced = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
@@ -113,6 +116,8 @@ class ProductionOrder(models.Model):
     class Meta:
         db_table = 'manufacturing_production_order'
         ordering = ['-production_date', '-created_at']
+
+    objects = TenantManager()
 
     def __str__(self):
         return f"{self.order_number} - {self.finished_product.name}"
@@ -139,7 +144,7 @@ class ProductionOrder(models.Model):
         super().save(*args, **kwargs)
 
 
-class StockLedger(models.Model):
+class StockLedger(TenantAwareModelMixin, models.Model):
     """
     Complete audit trail of all stock movements.
     Every transaction (purchase, sale, manufacturing) creates ledger entries.
@@ -157,6 +162,7 @@ class StockLedger(models.Model):
         on_delete=models.PROTECT,
         related_name='stock_ledger'
     )
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='stock_ledger_entries', null=True, blank=True)
     date = models.DateTimeField(auto_now_add=True)
     quantity = models.DecimalField(
         max_digits=10,
@@ -194,11 +200,13 @@ class StockLedger(models.Model):
         db_table = 'manufacturing_stock_ledger'
         ordering = ['-date']
 
+    objects = TenantManager()
+
     def __str__(self):
         return f"{self.get_transaction_type_display()}: {self.item.name} ({self.quantity:+.2f})"
 
 
-class Recipe(models.Model):
+class Recipe(TenantAwareModelMixin, models.Model):
     """
     Recipe header for manufacturing a finished product.
     A product has one primary recipe defining its composition.
@@ -209,6 +217,7 @@ class Recipe(models.Model):
         related_name='recipe',
         help_text="The item that will be manufactured"
     )
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='recipes', null=True, blank=True)
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -218,6 +227,8 @@ class Recipe(models.Model):
         db_table = 'manufacturing_recipe'
         verbose_name = 'Recipe'
         verbose_name_plural = 'Recipes'
+
+    objects = TenantManager()
 
     def __str__(self):
         return f"Recipe for {self.finished_product.name}"

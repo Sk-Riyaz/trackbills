@@ -12,12 +12,35 @@ const api = axios.create({
     withCredentials: true,
 });
 
-// Add request interceptor for error handling
+// Add request interceptor
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            config.headers.Authorization = `Token ${token}`;
+        }
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    }
+);
+
+// Add response interceptor for error handling
 api.interceptors.response.use(
     (response) => response,
     (error) => {
         // Handle common errors
         if (error.response) {
+            // Server responded with error status
+            console.error('API Error:', error.response.data);
+
+            if (error.response.status === 401) {
+                // Unauthorized - clear token and redirect to login
+                localStorage.removeItem('token');
+                window.location.href = '/login';
+            }
+        } else if (error.request) {
             // Server responded with error status
             console.error('API Error:', error.response.data);
         } else if (error.request) {
