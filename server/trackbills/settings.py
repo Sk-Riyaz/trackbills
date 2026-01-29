@@ -128,9 +128,16 @@ if RENDER_EXTERNAL_HOSTNAME:
 # 4. CORS Settings (Crucial for your React frontend on Vercel)
 # Install 'django-cors-headers' and add to INSTALLED_APPS and MIDDLEWARE
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",  # Local React
-    "https://your-app-name.vercel.app",  # Production Vercel URL
+    "http://localhost:5173",  # Local React
 ]
+
+ADDITIONAL_CORS_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '')
+if ADDITIONAL_CORS_ORIGINS:
+    CORS_ALLOWED_ORIGINS.extend([
+        origin.strip()
+        for origin in ADDITIONAL_CORS_ORIGINS.split(',')
+        if origin.strip()
+    ])
 
 
 # Password validation
