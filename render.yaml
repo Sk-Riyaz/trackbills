@@ -31,7 +31,7 @@ services:
           property: host
 
   # --- React Frontend ---
-  - type: static
+  - type: web
     name: react-frontend
     env: static
     rootDirectory: frontend
