@@ -1,21 +1,25 @@
 services:
   # --- Django Backend ---
   - type: web
-    name: django-backend
+    name: trackbills-backend
     env: python
-    rootDirectory: server
+    region: oregon
+    plan: free
+    rootDir: server
     buildCommand: |
-      # Install uv and dependencies
+      # Install uv package manager
       curl -LsSf https://astral.sh/uv/install.sh | sh
       source $HOME/.cargo/env
+      # Install dependencies
       uv sync --frozen
+      # Collect static files (for Django admin)
       uv run python manage.py collectstatic --no-input
-      # Run migrations and collect static files
+      # Run migrations
       uv run python manage.py migrate
     startCommand: "uv run gunicorn trackbills.wsgi:application --bind 0.0.0.0:$PORT"
     envVars:
       - key: PYTHON_VERSION
-        value: 3.13.0
+        value: "3.13.0"
       - key: DEBUG
         value: "False"
       - key: DJANGO_SETTINGS_MODULE
@@ -23,23 +27,26 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: TBILLS_DATABASE_URL
-        sync: false # Set this manually in Render Dashboard using your Supabase URI
-      - key: FRONTEND_URL
-        fromService:
-          type: static
-          name: react-frontend
-          property: host
+        sync: false # Set this manually in Render Dashboard using your PostgreSQL/Supabase URI
+      - key: RENDER_EXTERNAL_HOSTNAME
+        value: trackbills-backend.onrender.com # Update with your actual Render backend URL
+      - key: GOOGLE_CLIENT_ID
+        sync: false # Set this manually for Google OAuth
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false # Set this manually for Google OAuth
 
-  # --- React Frontend ---
+  # --- React Frontend (Static Site) ---
   - type: web
-    name: react-frontend
+    name: trackbills-frontend
     env: static
-    rootDirectory: frontend
-    buildCommand: "npm install && npm run build"
-    publishPath: ./dist # or ./build depending on your React setup
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
     envVars:
-      - key: VITE_API_URL # or REACT_APP_API_URL
-        fromService:
-          type: web
-          name: django-backend
-          property: host
+      - key: VITE_API_URL
+        value: https://trackbills-backend.onrender.com/api/v1 # Update with your actual Render backend URL
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false # Set this manually for Google OAuth on frontend
