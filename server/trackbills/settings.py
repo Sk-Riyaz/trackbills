@@ -11,6 +11,8 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import dj_database_url
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,13 +22,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-(ij_2+h93(kn624xcd6q=zu*c5q3-3h!cn4*9g(jo*3y##y%^)'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-inse*qr25345cure-(ij_2+h93(kn624xcdrasa6q=zu*c5q3-3h!cn4*9g(jado*3y##y%^)'
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = []
-
+ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
 # Application definition
 
@@ -50,9 +54,10 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',  # Must be before CommonMiddleware
+    'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -77,18 +82,55 @@ TEMPLATES = [
     },
 ]
 
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/6.0/howto/static-files/
+# Required by django.contrib.staticfiles (used by admin panel)
+STATIC_URL = 'static/'
+# No custom static files directory
+# STATICFILES_DIRS = [BASE_DIR / 'static']
+
+# Static files settings for production
+STATIC_ROOT = BASE_DIR / "staticfiles"
+if not DEBUG:
+    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
 WSGI_APPLICATION = 'trackbills.wsgi.application'
 
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+# 1. Database Configuration
+# This looks for a 'DATABASE_URL' environment variable.
+# If it's not found (like on your local machine), it can fall back to a default or SQLite.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=os.environ.get('TBILLS_DATABASE_URL'),
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
 }
+
+# 2. Add SSL Requirement for Supabase
+# Supabase requires SSL for external connections.
+DATABASES['default']['OPTIONS'] = {
+    'sslmode': 'require',
+}
+
+
+# 3. Security & Hosting Settings
+# Render provides RENDER_EXTERNAL_HOSTNAME automatically.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# 4. CORS Settings (Crucial for your React frontend on Vercel)
+# Install 'django-cors-headers' and add to INSTALLED_APPS and MIDDLEWARE
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",  # Local React
+    "https://your-app-name.vercel.app",  # Production Vercel URL
+]
 
 
 # Password validation
@@ -120,14 +162,6 @@ TIME_ZONE = 'Asia/Kolkata'
 USE_I18N = True
 
 USE_TZ = True
-
-
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.0/howto/static-files/
-# Required by django.contrib.staticfiles (used by admin panel)
-STATIC_URL = 'static/'
-# No custom static files directory
-# STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Media files
 MEDIA_URL = 'media/'
@@ -189,22 +223,5 @@ REST_FRAMEWORK = {
         'rest_framework.filters.OrderingFilter',
     ],
 }
-
-# Invoice Settings
-INVOICE_SETTINGS = {
-    'COMPANY_NAME': 'TrackBills',
-    'COMPANY_ADDRESS': 'Your Business Address Line 1\nCity, State - PIN Code',
-    'COMPANY_PHONE': '+91-XXXXXXXXXX',
-    'COMPANY_EMAIL': 'info@trackbills.com',
-    'COMPANY_GSTIN': '',  # Optional: Add your GSTIN if applicable
-    'INVOICE_PREFIX': 'INV-',
-    'TERMS_AND_CONDITIONS': 'Payment due within 30 days. Thank you for your business!',
-}
-
-# CORS Settings for Development
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # Vite dev server
-    "http://127.0.0.1:5173",
-]
 
 CORS_ALLOW_CREDENTIALS = True

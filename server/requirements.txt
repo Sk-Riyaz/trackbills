@@ -17,7 +17,6 @@ django-stubs-ext==5.2.8
 djangorestframework==3.16.1
 djangorestframework-stubs==3.16.7
 djangorestframework_simplejwt==5.5.1
-drf-spectacular==0.29.0
 drf-yasg==1.21.12
 flake8==7.3.0
 fonttools==4.61.1
@@ -25,7 +24,6 @@ idna==3.11
 inflection==0.5.1
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-jwt==1.4.0
 mccabe==0.7.0
 packaging==25.0
 pillow==12.1.0
@@ -48,6 +46,5 @@ types-requests==2.32.4.20260107
 typing_extensions==4.15.0
 uritemplate==4.2.0
 urllib3==2.6.3
-weasyprint==67.0
 webencodings==0.5.1
 zopfli==0.4.0

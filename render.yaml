@@ -1,0 +1,45 @@
+services:
+  # --- Django Backend ---
+  - type: web
+    name: django-backend
+    env: python
+    rootDirectory: server
+    buildCommand: |
+      # Install uv and dependencies
+      curl -LsSf https://astral.sh/uv/install.sh | sh
+      source $HOME/.cargo/env
+      uv sync --frozen
+      uv run python manage.py collectstatic --no-input
+      # Run migrations and collect static files
+      uv run python manage.py migrate
+    startCommand: "uv run gunicorn trackbills.wsgi:application --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: DEBUG
+        value: "False"
+      - key: DJANGO_SETTINGS_MODULE
+        value: trackbills.settings
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TBILLS_DATABASE_URL
+        sync: false # Set this manually in Render Dashboard using your Supabase URI
+      - key: FRONTEND_URL
+        fromService:
+          type: static
+          name: react-frontend
+          property: host
+
+  # --- React Frontend ---
+  - type: static
+    name: react-frontend
+    env: static
+    rootDirectory: frontend
+    buildCommand: "npm install && npm run build"
+    publishPath: ./dist # or ./build depending on your React setup
+    envVars:
+      - key: VITE_API_URL # or REACT_APP_API_URL
+        fromService:
+          type: web
+          name: django-backend
+          property: host
