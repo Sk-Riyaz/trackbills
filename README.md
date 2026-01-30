@@ -28,6 +28,7 @@ A comprehensive inventory, billing, and manufacturing management system built wi
 - **Vite** - Build tool
 - **CSS3** - Styling
 
+
 ## 📋 Prerequisites
 
 Before you begin, ensure you have the following installed:
