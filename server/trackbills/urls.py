@@ -8,6 +8,7 @@ from django.conf.urls.static import static
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view  # type: ignore
 from drf_yasg import openapi
+from .health_check import health_check
 
 schema_view = get_schema_view(
     openapi.Info(
@@ -30,6 +31,7 @@ urlpatterns = [
 
     # DRF Session Login
     path('api-auth/', include('rest_framework.urls')),
+    path('health/', health_check, name='health_check'),
 
     # API Documentation (Admin only)
     path('api/swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),

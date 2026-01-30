@@ -287,3 +287,24 @@ REST_FRAMEWORK = {
 }
 
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+
+# CSRF Settings for Token-based Auth
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",  # Local development
+]
+
+# Add production frontend origin from env
+FRONTEND_ORIGIN = os.environ.get('CORS_ALLOWED_ORIGINS', '')
+if FRONTEND_ORIGIN:
+    CSRF_TRUSTED_ORIGINS.append(FRONTEND_ORIGIN)
