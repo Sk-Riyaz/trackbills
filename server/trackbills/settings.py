@@ -276,14 +276,29 @@ LOGGING = {
     },
 }
 
-# Django REST Framework Settings
-REST_FRAMEWORK = {
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 20,
-    'DEFAULT_FILTER_BACKENDS': [
-        'rest_framework.filters.SearchFilter',
-        'rest_framework.filters.OrderingFilter',
-    ],
-}
-
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+
+# CSRF Settings for Token-based Auth
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",  # Local development
+]
+
+# Add production frontend origin from env
+CSRF_TRUSTED_ORIGINS_ENV = os.environ.get('CORS_ALLOWED_ORIGINS', '')
+if CSRF_TRUSTED_ORIGINS_ENV:
+    CSRF_TRUSTED_ORIGINS.extend([
+        origin.strip()
+        for origin in CSRF_TRUSTED_ORIGINS_ENV.split(',')
+        if origin.strip()
+    ])
