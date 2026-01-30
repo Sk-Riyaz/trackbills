@@ -3,7 +3,7 @@ services:
   - type: web
     name: trackbills-server
     env: python
-    region: oregon
+    region: singapore
     plan: free
     rootDir: server
     buildCommand: |
