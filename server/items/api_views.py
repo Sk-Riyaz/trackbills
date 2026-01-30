@@ -15,16 +15,20 @@ class CategoryViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing inventory categories.
     """
-    queryset = Category.objects.all()
     serializer_class = CategorySerializer
+
+    def get_queryset(self):
+        return Category.objects.all()
 
 
 class UnitViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing inventory units.
     """
-    queryset = Unit.objects.all()
     serializer_class = UnitSerializer
+
+    def get_queryset(self):
+        return Unit.objects.all()
 
 
 class ItemViewSet(viewsets.ModelViewSet):
@@ -33,12 +37,15 @@ class ItemViewSet(viewsets.ModelViewSet):
 
     Supports CRUD operations, search by name/code, and ordering.
     """
-    queryset = Item.objects.all()
+
     serializer_class = ItemSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['name', 'code']
     ordering_fields = ['name', 'current_stock', 'created_at']
     ordering = ['name']
+
+    def get_queryset(self):
+        return Item.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'list':
@@ -147,12 +154,14 @@ class BatchViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing item batches.
     """
-    queryset = Batch.objects.all()
     serializer_class = BatchSerializer
     filter_backends = [filters.OrderingFilter]
     ordering_fields = ['expiry_date', 'manufacturing_date', 'created_at']
     ordering = ['-created_at']
     filterset_fields = ['items']
+
+    def get_queryset(self):
+        return Batch.objects.all()
 
     @action(detail=False, methods=['get'])
     def expired(self, request):

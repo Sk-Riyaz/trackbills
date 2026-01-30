@@ -26,6 +26,7 @@ urlpatterns = [
 
     # REST API
     path('api/v1/', include('trackbills.api_urls')),
+    path('api-auth/', include('rest_framework.urls')),
 
     # DRF Session Login
     path('api-auth/', include('rest_framework.urls')),

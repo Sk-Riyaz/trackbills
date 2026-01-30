@@ -11,10 +11,10 @@ class TransactionItemInline(admin.TabularInline):
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ['transaction_number', 'transaction_type',
-                    'party', 'transaction_date', 'total_amount', 'created_at']
-    list_filter = ['transaction_type', 'transaction_date', 'created_at']
-    search_fields = ['transaction_number', 'party__name']
+    list_display = ('transaction_number', 'transaction_type', 'transaction_date', 'party', 'total_amount', 'organization', 'created_at')
+    list_filter = ('transaction_type', 'organization', 'is_deleted')
+    search_fields = ('transaction_number', 'party__name')
+    date_hierarchy = 'transaction_date'
     readonly_fields = ['transaction_number', 'total_amount', 'created_at', 'updated_at']
     inlines = [TransactionItemInline]
 

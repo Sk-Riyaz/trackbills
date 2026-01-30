@@ -6,6 +6,7 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from .models import Party
 from .serializers import PartySerializer, PartyListSerializer, PartyWriteSerializer, BulkPartySerializer
+from transactions.serializers import TransactionSerializer
 
 
 class PartyViewSet(viewsets.ModelViewSet):
@@ -14,13 +15,17 @@ class PartyViewSet(viewsets.ModelViewSet):
 
     Supports CRUD operations, search by name/contact/email, and ordering.
     """
-    queryset = Party.objects.all()
     serializer_class = PartySerializer
     filter_backends = (DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter)
     search_fields = ['name', 'contact_no', 'email']
     ordering_fields = ['name', 'balance', 'created_at']
     filterset_fields = ['name', 'contact_no', 'email']
     ordering = ['name']
+
+    def get_queryset(self):
+        # This runs every time a request hits the API.
+        # It triggers TenantManager.get_queryset() WITH the active organization context.
+        return Party.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'list':
@@ -65,7 +70,6 @@ class PartyViewSet(viewsets.ModelViewSet):
     def transactions(self, request, pk=None):
         """Get all active transactions for this party"""
         party = self.get_object()
-        from transactions.serializers import TransactionSerializer
         transactions = party.transactions.filter(is_deleted=False).order_by('-transaction_date')
         serializer = TransactionSerializer(transactions, many=True, context={'request': request})
         return Response(serializer.data)
@@ -73,7 +77,7 @@ class PartyViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def with_balance(self, request):
         """Get parties with non-zero balance"""
-        parties = self.queryset.exclude(balance=0)
+        parties = self.get_queryset().exclude(balance=0)
         serializer = self.get_serializer(parties, many=True)
         return Response(serializer.data)
 

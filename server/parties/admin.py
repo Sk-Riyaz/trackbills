@@ -4,8 +4,8 @@ from .models import Party
 
 @admin.register(Party)
 class PartyAdmin(admin.ModelAdmin):
-    list_display = ['name', 'contact_no', 'balance', 'created_at']
-    list_filter = ['created_at']
+    list_display = ('name', 'contact_no', 'organization', 'balance', 'created_at')
+    list_filter = ('organization',)
     search_fields = ['name', 'contact_no', 'email']
     readonly_fields = ['balance', 'created_at', 'updated_at']
 

@@ -1,30 +1,35 @@
 from enum import unique
 from django.db import models
+from organizations.models import Organization
+from trackbills.tenant_utils import TenantAwareModel, TenantManager
 from django.db.models.functions import Lower
 from django.utils import timezone
 
 
-class Unit(models.Model):
+class Unit(TenantAwareModel):
     name = models.CharField(max_length=10)
     short_name = models.CharField(max_length=10)
     is_deletable = models.BooleanField(default=True)
     is_editable = models.BooleanField(default=True)
+    # organization moved to base model
 
     def __str__(self):
         return self.name
 
 
-class Category(models.Model):
+class Category(TenantAwareModel):
     name = models.CharField(max_length=100, unique=True)
+    # organization moved to base model
 
     def __str__(self):
         return self.name
 
 
-class Item(models.Model):
+class Item(TenantAwareModel):
     """Model for Items"""
 
     name = models.CharField(max_length=200)
+    # organization moved to base model
     code = models.CharField(max_length=50, blank=True, null=True, help_text="SKU/Item Code")
     description = models.TextField(blank=True, null=True)
     unit = models.ForeignKey(Unit, blank=True, null=True, on_delete=models.PROTECT)
@@ -71,8 +76,7 @@ class Item(models.Model):
         help_text="Weighted average cost per unit (for manufacturing)"
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # created_at and updated_at moved to base model
 
     class Meta:
         db_table = 'items'
@@ -101,16 +105,16 @@ class Item(models.Model):
         return self.unit.name if self.unit else None
 
 
-class Batch(models.Model):
+class Batch(TenantAwareModel):
     """Model for Item batches - optional batch tracking per Item"""
 
     items = models.ManyToManyField(Item, through='ItemBatch', related_name='batches', blank=True)
+    # organization moved to base model
     batch_number = models.CharField(max_length=50, unique=True)
     manufacturing_date = models.DateField(blank=True, null=True)
     expiry_date = models.DateField(blank=True, null=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    # created_at and updated_at moved to base model
 
     class Meta:
         db_table = 'batches'
