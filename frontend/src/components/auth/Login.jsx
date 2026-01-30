@@ -17,7 +17,7 @@ import {
 import { useForm } from '@mantine/form';
 import { useGoogleLogin } from '@react-oauth/google';
 import { IconBrandGoogle, IconAlertCircle } from '@tabler/icons-react';
-import axios from 'axios';
+import api from '../../services/api';
 import { useNavigate } from 'react-router-dom';
 
 export function AuthenticationTitle() {
@@ -40,15 +40,12 @@ export function AuthenticationTitle() {
         setLoading(true);
         setError(null);
         try {
-            // Replace with your actual backend URL if different
-            const response = await axios.post('http://127.0.0.1:8000/api/v1/auth/login/', values);
+            const response = await api.post('/auth/login/', values);
             // Store token/user data etc.
-            console.log('Login success:', response.data);
             localStorage.setItem('token', response.data.key); // Assuming Token auth for now
             navigate('/');
         } catch (err) {
             setError(err.response?.data?.non_field_errors?.[0] || 'Login failed. Please check your credentials.');
-            console.error(err);
         } finally {
             setLoading(false);
         }
@@ -58,15 +55,13 @@ export function AuthenticationTitle() {
         onSuccess: async (tokenResponse) => {
             setLoading(true);
             try {
-                const response = await axios.post('http://127.0.0.1:8000/api/v1/auth/google/', {
+                const response = await api.post('/auth/google/', {
                     access_token: tokenResponse.access_token,
                 });
-                console.log('Google Login success:', response.data);
                 localStorage.setItem('token', response.data.key);
                 navigate('/');
             } catch (err) {
                 setError(err.response?.data?.non_field_errors?.[0] || 'Google login failed.');
-                console.error(err);
             } finally {
                 setLoading(false);
             }
