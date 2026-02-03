@@ -110,3 +110,7 @@ build/
 *.njsproj
 *.sln
 *.sw?
+
+frontend/node_modules/
+frontend-tailwind/node_modules/
+
