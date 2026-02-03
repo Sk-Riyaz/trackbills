@@ -12,7 +12,7 @@ class UnitSerializer(BaseModelSerializer):
     class Meta:
         model = Unit
         fields = '__all__'
-        read_only_fields = ['created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at', 'organization']
 
 
 class CategorySerializer(BaseModelSerializer):
@@ -21,7 +21,7 @@ class CategorySerializer(BaseModelSerializer):
     class Meta:
         model = Category
         fields = '__all__'
-        read_only_fields = ['created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at', 'organization']
         unique_together = ('name',)
 
 

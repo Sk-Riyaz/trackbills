@@ -16,7 +16,7 @@ import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+TBILLS_ENV = os.environ.get('TBILLS_ENV', 'dev')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -28,7 +28,7 @@ SECRET_KEY = os.environ.get(
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
+DEBUG = os.environ.get('DEBUG', 'True' if TBILLS_ENV == 'dev' else 'False').lower() == 'true'
 
 ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
@@ -113,7 +113,8 @@ SWAGGER_SETTINGS = {
         'Token': {
             'type': 'apiKey',
             'name': 'Authorization',
-            'in': 'header'
+            'in': 'header',
+            'description': 'Enter your token with the "Token " prefix. Example: Token 12345abcdef'
         }
     }
 }
@@ -184,7 +185,7 @@ WSGI_APPLICATION = 'trackbills.wsgi.application'
 # If it's not found (like on your local machine), it can fall back to a default or SQLite.
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.environ.get('TBILLS_DATABASE_URL'),
+        default=os.environ.get('TBILLS_DATABASE_URL', f'sqlite:///{BASE_DIR}/trackbill.db'),
         conn_max_age=600,
         conn_health_checks=True,
     )
@@ -192,9 +193,10 @@ DATABASES = {
 
 # 2. Add SSL Requirement for Supabase
 # Supabase requires SSL for external connections.
-DATABASES['default']['OPTIONS'] = {
-    'sslmode': 'require',
-}
+if TBILLS_ENV == 'prod' and 'postgresql' in DATABASES['default']['ENGINE']:
+    DATABASES['default']['OPTIONS'] = {
+        'sslmode': 'require',
+    }
 
 
 # 3. Security & Hosting Settings
