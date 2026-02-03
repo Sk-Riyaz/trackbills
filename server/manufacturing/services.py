@@ -51,6 +51,7 @@ def manufacture_item(finished_product_id, qty_to_make, production_date=None):
     4. Add finished product to stock
     """
     try:
+        logger.info(f"Initiating manufacturing of item {finished_product_id}, qty={qty_to_make}")
         product = Item.objects.get(id=finished_product_id)
         qty_to_make = Decimal(qty_to_make)
         
@@ -199,6 +200,7 @@ def delete_production_order(production_order_id):
     4. Delete the production order
     """
     try:
+        logger.info(f"Initiating deletion of Production Order {production_order_id}")
         production_order = ProductionOrder.objects.get(id=production_order_id)
 
         # Get all stock ledger entries for this production order

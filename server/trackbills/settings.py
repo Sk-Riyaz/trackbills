@@ -278,8 +278,7 @@ LOGGING = {
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
-            # 'formatter': LOG_FORMATTER,
-            'formatter': 'json',
+            'formatter': LOG_FORMATTER,
             'filters': ['request_id'],
         },
     },
