@@ -264,12 +264,12 @@ LOGGING = {
     },
     'formatters': {
         'standard': {
-            'format': '{levelname} {asctime} | ReqID: {request_id} | {name}: {message}',
+            'format': '{asctime} {levelname} | ReqID: {request_id} | {name}: {message}',
             'style': '{',
         },
         'verbose': {
-             'format': '{levelname} {asctime} | ReqID: {request_id} | {module} {process:d} {thread:d}: {message}',
-             'style': '{',
+            'format': '{asctime} {levelname} | ReqID: {request_id} | {module} {process:d} {thread:d}: {message}',
+            'style': '{',
         },
         'json': {
             '()': 'trackbills.logging_utils.JsonFormatter',
