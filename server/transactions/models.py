@@ -28,7 +28,7 @@ class Transaction(TenantAwareModel):
     txn_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     paid_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0,
-                                     help_text="Amount paid (for purchase) or received (for sale)")
+                                      help_text="Amount paid (for purchase) or received (for sale)")
 
     notes = models.TextField(blank=True, null=True)
 
@@ -93,7 +93,8 @@ class TransactionItem(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
 
     # This is the txn_item_price of the item being purchased or sold
-    txn_item_price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Price per unit")
+    txn_item_price = models.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Price per unit")
 
     # This is the txn_item_discount amount on the item being purchased or sold
     txn_item_discount = models.DecimalField(max_digits=10, decimal_places=2,
@@ -115,4 +116,3 @@ class TransactionItem(models.Model):
         """Calculate line item amount"""
         self.amount = (self.quantity * self.txn_item_price) - self.txn_item_discount
         super().save(*args, **kwargs)
-

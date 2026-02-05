@@ -158,4 +158,3 @@ class TransactionViewSet(viewsets.ModelViewSet):
         queryset = StockLedger.objects.filter(item_id=item_id).order_by('-date')
         serializer = StockLedgerSerializer(queryset, many=True)
         return Response(serializer.data)
-

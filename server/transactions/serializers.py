@@ -11,13 +11,15 @@ from items.models import Batch, ItemBatch
 class BatchSplitSerializer(serializers.Serializer):
     """Schema for individual batch split in a transaction item"""
     batch = serializers.IntegerField(help_text="ID of the batch")
-    quantity = serializers.DecimalField(max_digits=10, decimal_places=2, help_text="Quantity from this batch")
+    quantity = serializers.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Quantity from this batch")
 
 
 class TransactionItemSerializer(BaseModelSerializer):
     """Serializer for transaction line items"""
     item_name = serializers.CharField(source='item.name', read_only=True)
-    batch_number = serializers.CharField(required=False, allow_null=True, help_text="Search/Create batch by number")
+    batch_number = serializers.CharField(
+        required=False, allow_null=True, help_text="Search/Create batch by number")
     batch_details = BatchSplitSerializer(
         many=True,
         required=False,
@@ -123,7 +125,7 @@ class TransactionCreateSerializer(BaseModelSerializer):
             new_due = new_total_amount - validated_data['paid_amount']
             due = new_due - old_due
             if due != 0:
-                TransactionService._update_party_balance(instance.party, due, instance.transaction_type)
+                TransactionService._update_party_balance(
+                    instance.party, due, instance.transaction_type)
 
         return instance
-

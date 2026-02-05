@@ -199,8 +199,8 @@ class TransactionService:
         txn.calculate_total()
 
         logger.info(f"Updated transaction {txn.transaction_number}: "
-                   f"{len(keys_to_update)} updated, {len(keys_to_delete)} deleted, "
-                   f"{len(keys_to_create)} created")
+                    f"{len(keys_to_update)} updated, {len(keys_to_delete)} deleted, "
+                    f"{len(keys_to_create)} created")
 
     @staticmethod
     def _build_items_map(txn: Transaction, items_data: List[Dict]) -> Dict:
@@ -392,9 +392,9 @@ class TransactionService:
             item.current_stock += stock_change
             item.save(update_fields=['current_stock'])
         except Exception as e:
-            logger.error(f"Failed to apply stock change for item {txn_item.item.id}: {e}", exc_info=True)
+            logger.error(
+                f"Failed to apply stock change for item {txn_item.item.id}: {e}", exc_info=True)
             raise
-
 
         # Update batch stock if applicable
         if txn_item.batch:
@@ -499,4 +499,5 @@ class TransactionService:
             party.balance += amount
 
         party.save(update_fields=['balance'])
-        logger.info(f"Updated balance for {party.name} by {amount} ({transaction_type}). New balance: {party.balance}")
+        logger.info(
+            f"Updated balance for {party.name} by {amount} ({transaction_type}). New balance: {party.balance}")

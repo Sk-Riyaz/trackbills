@@ -11,7 +11,8 @@ class TransactionItemInline(admin.TabularInline):
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
-    list_display = ('transaction_number', 'transaction_type', 'transaction_date', 'party', 'total_amount', 'organization', 'created_at')
+    list_display = ('transaction_number', 'transaction_type', 'transaction_date',
+                    'party', 'total_amount', 'organization', 'created_at')
     list_filter = ('transaction_type', 'organization', 'is_deleted')
     search_fields = ('transaction_number', 'party__name')
     date_hierarchy = 'transaction_date'
