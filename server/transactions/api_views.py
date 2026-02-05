@@ -9,6 +9,9 @@ from .serializers import TransactionSerializer, TransactionListSerializer, Trans
 from manufacturing.models import StockLedger
 from manufacturing.serializers import StockLedgerSerializer
 from .services import TransactionService
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class TransactionViewSet(viewsets.ModelViewSet):
@@ -74,6 +77,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
     )
     def create(self, request, *args, **kwargs):
         """Create a new transaction with line items"""
+        logger.info(f"User {request.user.id} initiating transaction creation")
         return super().create(request, *args, **kwargs)
 
     @swagger_auto_schema(
@@ -105,6 +109,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def soft_delete(self, request, pk=None):
         """Soft delete a transaction (reverses stock changes)"""
+        logger.info(f"User {request.user.id} requested soft delete for transaction {pk}")
         transaction = self.get_object()
 
         if transaction.is_deleted:
@@ -146,6 +151,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def stock_ledger_events(self, request):
         item_id = request.query_params.get('item_id')
+        logger.debug(f"Fetching stock ledger events for item_id={item_id}")
         if not item_id:
             return Response({'detail': 'item_id query parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
 

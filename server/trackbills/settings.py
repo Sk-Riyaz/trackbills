@@ -78,6 +78,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware', # Required for allauth
     'trackbills.middleware.TenantContextCleanupMiddleware',
+    'trackbills.middleware.RequestLoggingMiddleware',
 ]
 
 AUTHENTICATION_BACKENDS = [
@@ -250,20 +251,40 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Logging Configuration
+# Formatter choice based on environment
+LOG_FORMATTER = 'json' if TBILLS_ENV == 'prod' else 'standard'
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'request_id': {
+            '()': 'trackbills.logging_utils.RequestIdFilter',
+        },
+    },
     'formatters': {
-        'simple': {
-            'format': '{levelname} {asctime} {module} {message}',
+        'standard': {
+            'format': '{asctime} {levelname} | ReqID: {request_id} | {name}: {message}',
             'style': '{',
+        },
+        'verbose': {
+            'format': '{asctime} {levelname} | ReqID: {request_id} | {module} {process:d} {thread:d}: {message}',
+            'style': '{',
+        },
+        'json': {
+            '()': 'trackbills.logging_utils.JsonFormatter',
         },
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
-            'formatter': 'simple',
+            'formatter': LOG_FORMATTER,
+            'filters': ['request_id'],
         },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
     },
     'loggers': {
         'django': {
@@ -271,10 +292,11 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
-    },
-    'root': {
-        'handlers': ['console'],
-        'level': 'INFO',
+        'trackbills': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
 

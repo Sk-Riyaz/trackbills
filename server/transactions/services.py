@@ -44,6 +44,9 @@ class TransactionService:
         Returns:
             Created Transaction instance
         """
+        logger.info(f"Starting {transaction_type} transaction creation for party {party.id}")
+        logger.debug(f"Transaction data: notes={notes}, items_count={len(items_data)}")
+
         # Create transaction header
         txn_data = {
             'party': party,
@@ -156,6 +159,9 @@ class TransactionService:
         2. Deletes removed items (reverses their stock)
         3. Creates new items (applies their stock)
         """
+        logger.info(f"Updating transaction {txn.transaction_number} items")
+        logger.debug(f"Update payload items count: {len(items_data)}")
+
         # Build map of new items
         new_items_map = TransactionService._build_items_map(txn, items_data)
 
@@ -381,9 +387,14 @@ class TransactionService:
 
         # IMPORTANT: Refresh item from database to avoid using cached/stale data
         # This prevents double-counting when delete+create happens in same transaction
-        item = Item.objects.select_for_update().get(id=txn_item.item.id)
-        item.current_stock += stock_change
-        item.save(update_fields=['current_stock'])
+        try:
+            item = Item.objects.select_for_update().get(id=txn_item.item.id)
+            item.current_stock += stock_change
+            item.save(update_fields=['current_stock'])
+        except Exception as e:
+            logger.error(f"Failed to apply stock change for item {txn_item.item.id}: {e}", exc_info=True)
+            raise
+
 
         # Update batch stock if applicable
         if txn_item.batch:

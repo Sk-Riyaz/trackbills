@@ -9,6 +9,10 @@ from .serializers import PartySerializer, PartyListSerializer, PartyWriteSeriali
 from transactions.serializers import TransactionSerializer
 
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 class PartyViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing parties (customers/suppliers).
@@ -39,9 +43,11 @@ class PartyViewSet(viewsets.ModelViewSet):
         responses={201: PartySerializer}
     )
     def create(self, request, *args, **kwargs):
+        logger.info(f"User {request.user.id} creating party")
         serializer = PartyWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         party = serializer.save()
+        logger.info(f"Party created: {party.name} (ID: {party.id})")
         response_serializer = PartySerializer(party)
         return Response(response_serializer.data, status=status.HTTP_201_CREATED)
 
@@ -52,9 +58,11 @@ class PartyViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
+        logger.info(f"User {request.user.id} updating party {instance.id}")
         serializer = PartyWriteSerializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         party = serializer.save()
+        logger.info(f"Party updated: {party.name} (ID: {party.id})")
         response_serializer = PartySerializer(party)
         return Response(response_serializer.data)
 
@@ -113,7 +121,10 @@ class PartyViewSet(viewsets.ModelViewSet):
 
         Returns detailed results including counts and status for each party.
         """
+        party_count = len(request.data.get('parties', [])) if isinstance(request.data, dict) else 0
+        logger.info(f"User {request.user.id} initiating bulk party operation. Parties: {party_count}")
         serializer = BulkPartySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         result = serializer.save()
+        logger.info(f"Bulk operation completed: Created {result.get('created')}, Updated {result.get('updated')}, Failed {result.get('failed')}")
         return Response(result, status=status.HTTP_200_OK)
