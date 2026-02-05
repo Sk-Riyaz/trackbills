@@ -47,32 +47,17 @@ git clone https://github.com/Sk-Riyaz/trackbills.git
 cd trackbills
 ```
 
+Install uv dependency from https://docs.astral.sh/uv/#installation
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
 ### 2. Backend Setup
 
-Create and activate a virtual environment:
+Initialize your local environment
 
 ```bash
-mkvirtualenv trackbills
-workon trackbills
-```
-
-Install backend dependencies:
-
-```bash
-cd server
-pip install -r requirements.txt
-```
-
-Apply database migrations:
-
-```bash
-python manage.py migrate
-```
-
-Create a superuser (for admin access):
-
-```bash
-python manage.py createsuperuser
+just install
 ```
 
 ### 3. Frontend Setup

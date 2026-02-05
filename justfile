@@ -1,9 +1,3 @@
-wrapper_path := `which virtualenvwrapper.sh`
-venv_name := 'trackbills'
-venv_path := env_var("WORKON_HOME") + venv_name
-
-python_path := env_var("WORKON_HOME") + "/" + venv_name + "/bin/python"
-
 # List available recipes
 default:
     @just --list
@@ -13,26 +7,23 @@ default:
 # ============================================
 
 install:
-    #!/bin/bash
-    set -e
-    cd server && {{python_path}} -m pip install -r requirements.txt
+    just migrate
 
 # Run the Django development server
 backend:
-    cd server && {{python_path}} manage.py runserver
+    cd server && uv run python manage.py runserver
 
 # Apply database migrations
-migrate: install
-    cd server && {{python_path}} manage.py migrate
-    cd server && {{python_path}} manage.py seed_initial_data
+migrate:
+    cd server && uv run python manage.py migrate
 
 # Seed initial data (Units and Categories)
 seed:
-    cd server && {{python_path}} manage.py seed_initial_data
+    cd server && uv run python manage.py seed_initial_data
 
 # Create new migrations for all apps
-makemigrations: install
-    cd server && {{python_path}} manage.py makemigrations parties items transactions manufacturing
+makemigrations:
+    cd server && uv run python manage.py makemigrations parties items transactions manufacturing
 
 # ============================================
 # Frontend Commands
@@ -68,27 +59,23 @@ start: migrate dev
 
 # Create a superuser
 createsuperuser:
-    cd server && python manage.py createsuperuser
+    cd server && uv run python manage.py createsuperuser
 
 # Open Django shell
 shell:
-    cd server && python manage.py shell
-
-# Collect static files
-collectstatic:
-    cd server && python manage.py collectstatic --noinput
+    cd server && uv run python manage.py shell
 
 # Run tests
 test:
-    cd server && python manage.py test
+    cd server && uv run python manage.py test
 
 # Check for deployment issues
 check:
-    cd server && python manage.py check
+    cd server && uv run python manage.py check
 
 # Show migrations status
 showmigrations:
-    cd server && python manage.py showmigrations
+    cd server && uv run python manage.py showmigrations
 
 # Reset database (DANGEROUS: removes all data)
 reset-db:
@@ -111,10 +98,3 @@ reset-migrations:
 lint:
     cd server && flake8 .
     #cd frontend && npm run lint
-
-# reset-all:
-#     rm -rf server/db.sqlite3
-#     rm -rf server/items/migrations server/parties/migrations server/transactions/migrations server/manufacturing/migrations
-#     @echo "All reset complete. Create a new superuser with 'just createsuperuser'"
-#     @just makemigrations
-#     @just migrate

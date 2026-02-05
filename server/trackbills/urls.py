@@ -19,7 +19,8 @@ schema_view = get_schema_view(
         license=openapi.License(name="BSD License"),
     ),
     public=True,
-    permission_classes=(permissions.IsAdminUser,),
+    permission_classes=[permissions.AllowAny],
+    # permission_classes=(permissions.AllowAny if settings.DEBUG else permissions.IsAdminUser,),
 )
 
 urlpatterns = [
@@ -30,7 +31,6 @@ urlpatterns = [
     path('api-auth/', include('rest_framework.urls')),
 
     # DRF Session Login
-    path('api-auth/', include('rest_framework.urls')),
     path('healthz/', health_check, name='health_check'),
 
     # API Documentation (Admin only)
