@@ -54,4 +54,29 @@ api.interceptors.response.use(
     }
 );
 
+// function to setup interceptors
+export const setupInterceptors = (showLoading: () => void, hideLoading: () => void) => {
+    api.interceptors.request.use(
+        (config) => {
+            showLoading();
+            return config;
+        },
+        (error) => {
+            hideLoading();
+            return Promise.reject(error);
+        }
+    );
+
+    api.interceptors.response.use(
+        (response) => {
+            hideLoading();
+            return response;
+        },
+        (error) => {
+            hideLoading();
+            return Promise.reject(error);
+        }
+    );
+};
+
 export default api;

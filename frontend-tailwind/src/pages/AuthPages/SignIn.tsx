@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useGoogleLogin } from '@react-oauth/google';
 import api from '../../services/api';
@@ -18,14 +18,14 @@ export default function SignIn() {
   
   const navigate = useNavigate();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
         const response = await api.post('/auth/login/', { username, password });
         localStorage.setItem('token', response.data.key);
-        navigate('/');
+        navigate('/dashboard');
     } catch (err: any) {
         console.error("Login error:", err);
         setError(err.response?.data?.non_field_errors?.[0] || 'Login failed. Please check your credentials.');
@@ -43,7 +43,7 @@ export default function SignIn() {
                   access_token: tokenResponse.access_token,
               });
               localStorage.setItem('token', response.data.key);
-              navigate('/');
+              navigate('/dashboard');
           } catch (err: any) {
               console.error("Google login error:", err);
               setError(err.response?.data?.non_field_errors?.[0] || 'Google login failed.');
