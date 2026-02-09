@@ -1,6 +1,5 @@
 from django.db import models
-from organizations.models import Organization
-from trackbills.tenant_utils import TenantAwareModel, TenantManager
+from trackbills.tenant_utils import TenantAwareModel
 from django.core.validators import RegexValidator
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -17,28 +16,37 @@ class Address(models.Model):
     country = models.CharField(max_length=50, blank=True, null=True)
 
     def __str__(self):
-        return f"{self.line1}, {self.city}, {self.state}, {self.pincode}, {self.country}"
+        return (
+            f"{self.line1}, {self.city}, {self.state}, {self.pincode}, {self.country}"
+        )
 
 
 class Party(TenantAwareModel):
-    """Model for customers and suppliers"""
-
-    PARTY_TYPE_CHOICES = [
-        ('CUSTOMER', 'Customer'),
-        ('SUPPLIER', 'Supplier'),
-        ('BOTH', 'Both'),
-    ]
+    """Model for parties aka customers"""
 
     name = models.CharField(max_length=200)
-    # organization moved to base model
-    contact_no = models.CharField(max_length=15, blank=True, null=True,
-                                  validators=[RegexValidator(regex=r'^\d{10}$')])
+    contact_no = models.CharField(
+        max_length=15,
+        blank=True,
+        null=True,
+        validators=[RegexValidator(regex=r"^\d{10}$")],
+    )
 
     email = models.EmailField(blank=True, null=True)
-    address = models.ForeignKey(Address, on_delete=models.CASCADE,
-                                blank=True, null=True, related_name="party_address")
+    address = models.ForeignKey(
+        Address,
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="party_address",
+    )
     billing_address = models.ForeignKey(
-        Address, on_delete=models.CASCADE, blank=True, null=True, related_name="party_billing_address")
+        Address,
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="party_billing_address",
+    )
 
     # Financial fields
     credit_limit = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -47,23 +55,22 @@ class Party(TenantAwareModel):
         max_digits=10,
         decimal_places=2,
         default=0,
-        help_text="Current balance: Positive = To Receive, Negative = To Pay"
+        help_text="Current balance: Positive = To Receive, Negative = To Pay",
     )
 
     # For future GST support
     gstin = models.CharField(max_length=15, blank=True, null=True, verbose_name="GSTIN")
 
-    # created_at and updated_at moved to base model
-
     class Meta:
         db_table = "parties"
         verbose_name_plural = "Parties"
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(
-                Lower('name'),
-                name='unique_party_name_case_insensitive',
-                violation_error_message="A party with this name already exists."
+                models.F("organization"),
+                Lower("name"),
+                name="unique_party_name_case_insensitive",
+                violation_error_message="A party with this name already exists.",
             )
         ]
 

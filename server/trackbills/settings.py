@@ -11,26 +11,30 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import platform
 import dj_database_url
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-TBILLS_ENV = os.environ.get('TBILLS_ENV', 'dev')
+TBILLS_ENV = os.environ.get("TBILLS_ENV", "dev")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get(
-    'SECRET_KEY',
-    'django-inse*qr25345cure-(ij_2+h93(kn624xcdrasa6q=zu*c5q3-3h!cn4*9g(jado*3y##y%^)'
+    "SECRET_KEY",
+    "django-inse*qr25345cure-(ij_2+h93(kn624xcdrasa6q=zu*c5q3-3h!cn4*9g(jado*3y##y%^)",
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True' if TBILLS_ENV == 'dev' else 'False').lower() == 'true'
+DEBUG = (
+    os.environ.get("DEBUG", "True" if TBILLS_ENV == "dev" else "False").lower()
+    == "true"
+)
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 # Application definition
 
@@ -39,7 +43,7 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
-    'django.contrib.messages', # Remove if we don't use admin pages
+    'django.contrib.messages',  # Remove if we don't use admin pages
     'django.contrib.staticfiles',
     'django.contrib.sites',  # Required for allauth
 
@@ -147,7 +151,7 @@ SOCIALACCOUNT_PROVIDERS = {
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-ROOT_URLCONF = 'trackbills.urls'
+ROOT_URLCONF = "trackbills.urls"
 
 TEMPLATES = [
     {
@@ -178,27 +182,44 @@ if not DEBUG:
 
 WSGI_APPLICATION = 'trackbills.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
+# 1. Determine the correct CA path based on the OS
+system_name = platform.system()
+
+if system_name == 'Darwin':  # macOS
+    ca_path = '/etc/ssl/cert.pem'
+elif system_name == 'Linux': # Render / Ubuntu / Docker
+    ca_path = '/etc/ssl/certs/ca-certificates.crt'
+else:
+    # Fallback or Windows (you might need to download a pem file for Windows)
+    ca_path = None
 
 # 1. Database Configuration
 # This looks for a 'DATABASE_URL' environment variable.
 # If it's not found (like on your local machine), it can fall back to a default or SQLite.
-DATABASES = {
-    'default': dj_database_url.config(
-        default=os.environ.get('TBILLS_DATABASE_URL', f'sqlite:///{BASE_DIR}/trackbill.db'),
-        conn_max_age=600,
-        conn_health_checks=True,
-    )
-}
+database_config = dj_database_url.config(
+    default=os.environ.get("TBILLS_DATABASE_URL", f"sqlite:///{BASE_DIR}/trackbill.db"),
+    conn_max_age=600,
+    conn_health_checks=True,
+)
 
 # 2. Add SSL Requirement for Supabase
 # Supabase requires SSL for external connections.
-if TBILLS_ENV == 'prod' and 'postgresql' in DATABASES['default']['ENGINE']:
-    DATABASES['default']['OPTIONS'] = {
-        'sslmode': 'require',
-    }
+if TBILLS_ENV == "prod":
+    if "postgresql" in database_config["ENGINE"]:
+        database_config["OPTIONS"] = {
+            "sslmode": "require",
+        }
+    elif database_config['ENGINE'] != 'django.db.backends.sqlite3':
+        ssl_options = {'ssl_mode': 'VERIFY_IDENTITY'}
 
+        # Only add 'ca' if we found a valid path.
+        # If ca_path is None, some drivers fallback to default system paths.
+        if ca_path and os.path.exists(ca_path):
+            ssl_options['ssl'] = {'ca': ca_path}
+
+        database_config['OPTIONS'] = ssl_options
+
+DATABASES = {"default": database_config}
 
 # 3. Security & Hosting Settings
 # Render provides RENDER_EXTERNAL_HOSTNAME automatically.
@@ -215,11 +236,13 @@ CORS_ALLOWED_ORIGINS = [
 
 ADDITIONAL_CORS_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '')
 if ADDITIONAL_CORS_ORIGINS:
-    CORS_ALLOWED_ORIGINS.extend([
-        origin.strip()
-        for origin in ADDITIONAL_CORS_ORIGINS.split(',')
-        if origin.strip()
-    ])
+    CORS_ALLOWED_ORIGINS.extend(
+        [
+            origin.strip()
+            for origin in ADDITIONAL_CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
+    )
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -321,8 +344,10 @@ CSRF_TRUSTED_ORIGINS = [
 # Add production frontend origin from env
 CSRF_TRUSTED_ORIGINS_ENV = os.environ.get('CORS_ALLOWED_ORIGINS', '')
 if CSRF_TRUSTED_ORIGINS_ENV:
-    CSRF_TRUSTED_ORIGINS.extend([
-        origin.strip()
-        for origin in CSRF_TRUSTED_ORIGINS_ENV.split(',')
-        if origin.strip()
-    ])
+    CSRF_TRUSTED_ORIGINS.extend(
+        [
+            origin.strip()
+            for origin in CSRF_TRUSTED_ORIGINS_ENV.split(",")
+            if origin.strip()
+        ]
+    )
