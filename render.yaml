@@ -2,20 +2,15 @@ services:
   # --- Django Backend ---
   - type: web
     name: trackbills-server
-    env: python
-    region: oregon
+    region: singapore
+    runtime: python
     plan: free
     rootDir: server
     buildCommand: |
-      # Install uv package manager
-      curl -LsSf https://astral.sh/uv/install.sh | sh
-      source $HOME/.cargo/env
       # Install dependencies
-      uv sync --frozen
+      uv sync --frozen --no-dev
       # Collect static files (for Django admin)
       uv run python manage.py collectstatic --no-input
-      # Run migrations
-      uv run python manage.py migrate
     startCommand: "uv run gunicorn trackbills.wsgi:application --bind 0.0.0.0:$PORT"
     envVars:
       - key: PYTHON_VERSION

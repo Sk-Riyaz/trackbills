@@ -113,11 +113,17 @@ class RecipeWriteSerializer(BaseModelSerializer):
         # 2. FIX: Manually filter the queryset based on the request context
         # This ensures the dropdown only shows items belonging to THIS tenant
         request = self.context.get('request')
-        if request and hasattr(request, 'user'):
-            # Assuming you have a helper or the manager handles it via thread-locals
-            # But explicit filtering is always safer in serializers:
-            org = request.user.organization  # Or request.user.organization
-            self.fields['finished_product'].queryset = Item.objects.filter(organization=org)
+        if request and hasattr(request, 'user') and request.user.is_authenticated:
+            try:
+                # Assuming you have a helper or the manager handles it via thread-locals
+                # But explicit filtering is always safer in serializers:
+                org = request.user.profile.organization
+                if org:
+                    self.fields['finished_product'].queryset = Item.objects.filter(organization=org)
+            except (AttributeError, Item.DoesNotExist):
+                pass
+        else:
+             self.fields['finished_product'].queryset = Item.objects.none()
 
     class Meta:
         model = Recipe
