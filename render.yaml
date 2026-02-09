@@ -2,7 +2,7 @@ services:
   # --- Django Backend ---
   - type: web
     name: trackbills-server
-    region: singapore
+    region: oregon
     runtime: python
     plan: free
     rootDir: server
