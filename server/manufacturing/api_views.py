@@ -1,11 +1,10 @@
 from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 from rest_framework import viewsets, filters, status, generics
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
-from drf_spectacular.types import OpenApiTypes
-from rest_framework import mixins
+from django.utils.decorators import method_decorator
 from .services import manufacture_item, delete_production_order
 
 from django.core.exceptions import ValidationError
@@ -13,7 +12,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-from .models import Recipe, RecipeIngredient, ProductionOrder
+from .models import Recipe
 from .serializers import (
     RecipeListSerializer,
     RecipeDetailSerializer,
@@ -21,38 +20,36 @@ from .serializers import (
 )
 
 
-@extend_schema_view(
-    list=extend_schema(
-        summary="List all recipes",
-        description="Retrieve a paginated list of all manufacturing recipes.",
-        tags=['Manufacturing - Recipes']
-    ),
-    retrieve=extend_schema(
-        summary="Get recipe details",
-        description="Retrieve detailed information about a specific recipe including all ingredients.",
-        tags=['Manufacturing - Recipes']
-    ),
-    create=extend_schema(
-        summary="Create a new recipe",
-        description="Create a new manufacturing recipe with ingredients.",
-        tags=['Manufacturing - Recipes']
-    ),
-    update=extend_schema(
-        summary="Update a recipe",
-        description="Update an existing recipe and its ingredients.",
-        tags=['Manufacturing - Recipes']
-    ),
-    partial_update=extend_schema(
-        summary="Partially update a recipe",
-        description="Update specific fields of an existing recipe.",
-        tags=['Manufacturing - Recipes']
-    ),
-    destroy=extend_schema(
-        summary="Delete a recipe",
-        description="Delete a recipe and all its ingredient associations.",
-        tags=['Manufacturing - Recipes']
-    ),
-)
+@method_decorator(name='list', decorator=swagger_auto_schema(
+    operation_summary="List all recipes",
+    operation_description="Retrieve a paginated list of all manufacturing recipes.",
+    tags=['Manufacturing - Recipes']
+))
+@method_decorator(name='retrieve', decorator=swagger_auto_schema(
+    operation_summary="Get recipe details",
+    operation_description="Retrieve detailed information about a specific recipe including all ingredients.",
+    tags=['Manufacturing - Recipes']
+))
+@method_decorator(name='create', decorator=swagger_auto_schema(
+    operation_summary="Create a new recipe",
+    operation_description="Create a new manufacturing recipe with ingredients.",
+    tags=['Manufacturing - Recipes']
+))
+@method_decorator(name='update', decorator=swagger_auto_schema(
+    operation_summary="Update a recipe",
+    operation_description="Update an existing recipe and its ingredients.",
+    tags=['Manufacturing - Recipes']
+))
+@method_decorator(name='partial_update', decorator=swagger_auto_schema(
+    operation_summary="Partially update a recipe",
+    operation_description="Update specific fields of an existing recipe.",
+    tags=['Manufacturing - Recipes']
+))
+@method_decorator(name='destroy', decorator=swagger_auto_schema(
+    operation_summary="Delete a recipe",
+    operation_description="Delete a recipe and all its ingredient associations.",
+    tags=['Manufacturing - Recipes']
+))
 class RecipeViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing manufacturing recipes.
@@ -75,22 +72,22 @@ class RecipeViewSet(viewsets.ModelViewSet):
             return RecipeWriteSerializer
         return RecipeDetailSerializer
 
-    @extend_schema(
-        summary="Get recipe by product",
-        description="Retrieve the manufacturing recipe defined for a specific finished product.",
-        parameters=[
-            OpenApiParameter(
+    @swagger_auto_schema(
+        operation_summary="Get recipe by product",
+        operation_description="Retrieve the manufacturing recipe defined for a specific finished product.",
+        manual_parameters=[
+            openapi.Parameter(
                 name='product_id',
-                type=OpenApiTypes.INT,
-                location=OpenApiParameter.QUERY,
+                in_=openapi.IN_QUERY,
+                type=openapi.TYPE_INTEGER,
                 required=True,
                 description='ID of the finished product to get the recipe for'
             ),
         ],
         responses={
             200: RecipeDetailSerializer(),
-            404: OpenApiTypes.OBJECT,
-            400: OpenApiTypes.OBJECT,
+            404: 'Not Found',
+            400: 'Bad Request',
         },
         tags=['Manufacturing - Recipes']
     )

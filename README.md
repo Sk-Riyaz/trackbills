@@ -251,12 +251,6 @@ just reset-db
 
 ### Module Not Found Errors
 
-Backend:
-```bash
-workon trackbills
-pip install -r server/requirements.txt
-```
-
 Frontend:
 ```bash
 cd frontend
