@@ -2,6 +2,11 @@
 server = "python manage.py runserver"
 migrate = "python manage.py migrate"
 
+[dependency-groups]
+dev = [
+    "ruff>=0.15.0",
+]
+
 [project]
 name = "server"
 version = "0.1.0"
@@ -11,7 +16,6 @@ requires-python = ">=3.13"
 dependencies = [
     "asgiref==3.11.0",
     "attrs==25.4.0",
-    "autopep8==2.3.2",
     "brotli==1.2.0",
     "certifi==2026.1.4",
     "cffi==2.0.0",
@@ -31,7 +35,6 @@ dependencies = [
     "djangorestframework-stubs==3.16.7",
     "drf-spectacular==0.29.0",
     "drf-yasg==1.21.12",
-    "flake8==7.3.0",
     "fonttools==4.61.1",
     "gunicorn>=24.1.1",
     "idna==3.11",
@@ -39,6 +42,7 @@ dependencies = [
     "jsonschema==4.26.0",
     "jsonschema-specifications==2025.9.1",
     "mccabe==0.7.0",
+    "mysqlclient>=2.2.7",
     "packaging==25.0",
     "pillow==12.1.0",
     "psycopg2-binary>=2.9.11",

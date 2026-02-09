@@ -16,21 +16,24 @@ import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-TBILLS_ENV = os.environ.get('TBILLS_ENV', 'dev')
+TBILLS_ENV = os.environ.get("TBILLS_ENV", "dev")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get(
-    'SECRET_KEY',
-    'django-inse*qr25345cure-(ij_2+h93(kn624xcdrasa6q=zu*c5q3-3h!cn4*9g(jado*3y##y%^)'
+    "SECRET_KEY",
+    "django-inse*qr25345cure-(ij_2+h93(kn624xcdrasa6q=zu*c5q3-3h!cn4*9g(jado*3y##y%^)",
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True' if TBILLS_ENV == 'dev' else 'False').lower() == 'true'
+DEBUG = (
+    os.environ.get("DEBUG", "True" if TBILLS_ENV == "dev" else "False").lower()
+    == "true"
+)
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 # Application definition
 
@@ -39,7 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
-    'django.contrib.messages', # Remove if we don't use admin pages
+    'django.contrib.messages',  # Remove if we don't use admin pages
     'django.contrib.staticfiles',
     'django.contrib.sites',  # Required for allauth
 
@@ -147,7 +150,7 @@ SOCIALACCOUNT_PROVIDERS = {
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-ROOT_URLCONF = 'trackbills.urls'
+ROOT_URLCONF = "trackbills.urls"
 
 TEMPLATES = [
     {
@@ -184,21 +187,30 @@ WSGI_APPLICATION = 'trackbills.wsgi.application'
 # 1. Database Configuration
 # This looks for a 'DATABASE_URL' environment variable.
 # If it's not found (like on your local machine), it can fall back to a default or SQLite.
-DATABASES = {
-    'default': dj_database_url.config(
-        default=os.environ.get('TBILLS_DATABASE_URL', f'sqlite:///{BASE_DIR}/trackbill.db'),
-        conn_max_age=600,
-        conn_health_checks=True,
-    )
-}
+database_config = dj_database_url.config(
+    default=os.environ.get("TBILLS_DATABASE_URL", f"sqlite:///{BASE_DIR}/trackbill.db"),
+    conn_max_age=600,
+    conn_health_checks=True,
+)
 
 # 2. Add SSL Requirement for Supabase
 # Supabase requires SSL for external connections.
-if TBILLS_ENV == 'prod' and 'postgresql' in DATABASES['default']['ENGINE']:
-    DATABASES['default']['OPTIONS'] = {
-        'sslmode': 'require',
-    }
+if TBILLS_ENV == "prod":
+    if "postgresql" in database_config["ENGINE"]:
+        database_config["OPTIONS"] = {
+            "sslmode": "require",
+        }
+    elif database_config["ENGINE"] != "django.db.backends.sqlite3":
+        database_config["OPTIONS"] = {
+            "ssl_mode": "VERIFY_IDENTITY",  # Enforce strict verification
+            "ssl": {
+                # TiDB uses the system's root CA.
+                # On standard Linux (Render/AWS/DigitalOcean), this is the path:
+                "ca": "/etc/ssl/cert.pem"
+            },
+        }
 
+DATABASES = {"default": database_config}
 
 # 3. Security & Hosting Settings
 # Render provides RENDER_EXTERNAL_HOSTNAME automatically.
@@ -215,11 +227,13 @@ CORS_ALLOWED_ORIGINS = [
 
 ADDITIONAL_CORS_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', '')
 if ADDITIONAL_CORS_ORIGINS:
-    CORS_ALLOWED_ORIGINS.extend([
-        origin.strip()
-        for origin in ADDITIONAL_CORS_ORIGINS.split(',')
-        if origin.strip()
-    ])
+    CORS_ALLOWED_ORIGINS.extend(
+        [
+            origin.strip()
+            for origin in ADDITIONAL_CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
+    )
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -321,8 +335,10 @@ CSRF_TRUSTED_ORIGINS = [
 # Add production frontend origin from env
 CSRF_TRUSTED_ORIGINS_ENV = os.environ.get('CORS_ALLOWED_ORIGINS', '')
 if CSRF_TRUSTED_ORIGINS_ENV:
-    CSRF_TRUSTED_ORIGINS.extend([
-        origin.strip()
-        for origin in CSRF_TRUSTED_ORIGINS_ENV.split(',')
-        if origin.strip()
-    ])
+    CSRF_TRUSTED_ORIGINS.extend(
+        [
+            origin.strip()
+            for origin in CSRF_TRUSTED_ORIGINS_ENV.split(",")
+            if origin.strip()
+        ]
+    )
