@@ -12,7 +12,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-from .models import Recipe
+from .models import Recipe, RecipeIngredient, ProductionOrder
 from .serializers import (
     RecipeListSerializer,
     RecipeDetailSerializer,
@@ -155,6 +155,10 @@ class ProductionOrderDeleteView(generics.DestroyAPIView):
     """
     API endpoint to delete a production order and reverse all stock changes.
     """
+    serializer_class = None
+
+    def get_queryset(self):
+        return ProductionOrder.objects.all()
 
     @swagger_auto_schema(
         operation_description="Delete a production order and reverse all associated stock changes",
