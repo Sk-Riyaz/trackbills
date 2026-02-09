@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import platform
 import dj_database_url
 import os
 
@@ -181,8 +182,16 @@ if not DEBUG:
 
 WSGI_APPLICATION = 'trackbills.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
+# 1. Determine the correct CA path based on the OS
+system_name = platform.system()
+
+if system_name == 'Darwin':  # macOS
+    ca_path = '/etc/ssl/cert.pem'
+elif system_name == 'Linux': # Render / Ubuntu / Docker
+    ca_path = '/etc/ssl/certs/ca-certificates.crt'
+else:
+    # Fallback or Windows (you might need to download a pem file for Windows)
+    ca_path = None
 
 # 1. Database Configuration
 # This looks for a 'DATABASE_URL' environment variable.
@@ -200,15 +209,15 @@ if TBILLS_ENV == "prod":
         database_config["OPTIONS"] = {
             "sslmode": "require",
         }
-    elif database_config["ENGINE"] != "django.db.backends.sqlite3":
-        database_config["OPTIONS"] = {
-            "ssl_mode": "VERIFY_IDENTITY",  # Enforce strict verification
-            "ssl": {
-                # TiDB uses the system's root CA.
-                # On standard Linux (Render/AWS/DigitalOcean), this is the path:
-                "ca": "/etc/ssl/cert.pem"
-            },
-        }
+    elif database_config['ENGINE'] != 'django.db.backends.sqlite3':
+        ssl_options = {'ssl_mode': 'VERIFY_IDENTITY'}
+
+        # Only add 'ca' if we found a valid path.
+        # If ca_path is None, some drivers fallback to default system paths.
+        if ca_path and os.path.exists(ca_path):
+            ssl_options['ssl'] = {'ca': ca_path}
+
+        database_config['OPTIONS'] = ssl_options
 
 DATABASES = {"default": database_config}
 
