@@ -1,3 +1,5 @@
+PYTHON_COMMAND := "uv run python"
+
 # List available recipes
 default:
     @just --list
@@ -11,19 +13,19 @@ install:
 
 # Run the Django development server
 backend:
-    cd server && uv run python manage.py runserver
+    cd server && {{PYTHON_COMMAND}} manage.py runserver
 
 # Apply database migrations
 migrate:
-    cd server && uv run python manage.py migrate
+    cd server && {{PYTHON_COMMAND}} manage.py migrate
 
 # Seed initial data (Units and Categories)
 seed:
-    cd server && uv run python manage.py seed_initial_data
+    cd server && {{PYTHON_COMMAND}} manage.py seed_initial_data
 
 # Create new migrations for all apps
 makemigrations:
-    cd server && uv run python manage.py makemigrations parties items transactions manufacturing
+    cd server && {{PYTHON_COMMAND}} manage.py makemigrations parties items transactions manufacturing
 
 # ============================================
 # Frontend Commands
@@ -59,40 +61,41 @@ start: migrate dev
 
 # Create a superuser
 createsuperuser:
-    cd server && uv run python manage.py createsuperuser
+    cd server && {{PYTHON_COMMAND}} manage.py createsuperuser
 
 # Open Django shell
 shell:
-    cd server && uv run python manage.py shell
+    cd server && {{PYTHON_COMMAND}} manage.py shell
 
 # Run tests
 test:
-    cd server && uv run python manage.py test
+    cd server && {{PYTHON_COMMAND}} manage.py test
 
 # Check for deployment issues
 check:
-    cd server && uv run python manage.py check
+    cd server && {{PYTHON_COMMAND}} manage.py check
 
 # Show migrations status
 showmigrations:
-    cd server && uv run python manage.py showmigrations
+    cd server && {{PYTHON_COMMAND}} manage.py showmigrations
 
-# Reset database (DANGEROUS: removes all data)
-reset-db:
+# Helper to clean database tables/files
+clean-db:
+    @echo "Cleaning database (Dropping tables)..."
     cd server && rm -f db.sqlite3
-    cd server && python manage.py migrate
+    cd server && {{PYTHON_COMMAND}} reset_db_tables.py
+
+# Reset database: drop tables and re-apply existing migrations
+reset-db: clean-db migrate
     @echo "Database reset complete. Create a new superuser with 'just createsuperuser'"
 
-# Reset migrations: delete migration files, remove db, remake migrations, and migrate
-reset-migrations:
+# Reset migrations: delete migration files, drop tables, remake migrations, and migrate
+reset-migrations: clean-db
     @echo "Deleting all migration files..."
-    cd server && find . -path "*/migrations/*.py" -not -name "__init__.py" -delete
-    @echo "Deleting database..."
-    cd server && rm -f db.sqlite3
+    cd server && find . -path "*/migrations/*.py" -not -name "__init__.py" -not -path "*/.venv/*" -delete
     @echo "Recreating migrations..."
-    cd server && {{python_path}} manage.py makemigrations parties items transactions manufacturing
-    @echo "Applying migrations..."
-    cd server && {{python_path}} manage.py migrate
+    just makemigrations
+    just migrate
     @echo "Done. Don't forget to create a superuser with 'just createsuperuser'"
 
 lint:

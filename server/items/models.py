@@ -1,6 +1,5 @@
 from django.db import models
 from trackbills.tenant_utils import TenantAwareModel
-from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -15,13 +14,13 @@ class Unit(TenantAwareModel):
         constraints = [
             models.UniqueConstraint(
                 models.F("organization"),
-                Lower("name"),
+                "name",
                 name="unique_unit_name_case_insensitive",
                 violation_error_message="A unit with this name already exists.",
             ),
             models.UniqueConstraint(
                 models.F("organization"),
-                Lower("short_name"),
+                "short_name",
                 name="unique_unit_short_name_case_insensitive",
                 violation_error_message="A unit with this short name already exists.",
             ),
@@ -39,7 +38,7 @@ class Category(TenantAwareModel):
         constraints = [
             models.UniqueConstraint(
                 models.F("organization"),
-                Lower("name"),
+                "name",
                 name="unique_category_name_case_insensitive",
                 violation_error_message="A category with this name already exists.",
             )
@@ -129,13 +128,13 @@ class Item(TenantAwareModel):
         constraints = [
             models.UniqueConstraint(
                 models.F("organization"),
-                Lower("name"),
+                "name",
                 name="unique_item_name_case_insensitive",
                 violation_error_message="An item with this name already exists.",
             ),
             models.UniqueConstraint(
                 models.F("organization"),
-                Lower("code"),
+                "code",
                 name="unique_item_code_case_insensitive",
                 violation_error_message="An Item with this code already exists.",
             ),

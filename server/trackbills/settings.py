@@ -210,6 +210,13 @@ if TBILLS_ENV == "prod":
             "sslmode": "require",
         }
     elif database_config['ENGINE'] != 'django.db.backends.sqlite3':
+        options = {
+            'charset': 'utf8mb4',
+            # Force the collation to be case-insensitive (unicode_ci)
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES', collation_connection='utf8mb4_unicode_ci'"
+        }
+
+        # TiDB / Production SSL Settings
         ssl_options = {'ssl_mode': 'VERIFY_IDENTITY'}
 
         # Only add 'ca' if we found a valid path.
@@ -217,7 +224,8 @@ if TBILLS_ENV == "prod":
         if ca_path and os.path.exists(ca_path):
             ssl_options['ssl'] = {'ca': ca_path}
 
-        database_config['OPTIONS'] = ssl_options
+        options.update(ssl_options)
+        database_config['OPTIONS'] = options
 
 DATABASES = {"default": database_config}
 
