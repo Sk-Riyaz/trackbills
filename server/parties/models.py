@@ -1,7 +1,6 @@
 from django.db import models
 from trackbills.tenant_utils import TenantAwareModel
 from django.core.validators import RegexValidator
-from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -68,7 +67,7 @@ class Party(TenantAwareModel):
         constraints = [
             models.UniqueConstraint(
                 models.F("organization"),
-                Lower("name"),
+                "name",
                 name="unique_party_name_case_insensitive",
                 violation_error_message="A party with this name already exists.",
             )

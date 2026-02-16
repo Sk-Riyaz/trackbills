@@ -1,6 +1,5 @@
 from django.db import models
 from django.contrib.auth.models import User
-from django.db.models.functions import Lower
 
 
 class Organization(models.Model):
@@ -15,7 +14,7 @@ class Organization(models.Model):
         db_table = "organizations"
         constraints = [
             models.UniqueConstraint(
-                Lower("name"),
+                "name",
                 name="unique_organization_name_case_insensitive",
                 violation_error_message="An organization with this name already exists.",
             )
