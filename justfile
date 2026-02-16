@@ -86,11 +86,18 @@ clean-db:
     cd server && {{PYTHON_COMMAND}} reset_db_tables.py
 
 # Reset database: drop tables and re-apply existing migrations
-reset-db: clean-db migrate
+reset-db:
+    @echo "⚠️  DANGER: This will DESTROY all data in the configured database."
+    @{{PYTHON_COMMAND}} -c "import sys; sys.exit(0 if input('Are you sure you want to reset the database? Type \"I Confirm\" to proceed: ') == 'I Confirm' else 1)"
+    just clean-db
+    just migrate
     @echo "Database reset complete. Create a new superuser with 'just createsuperuser'"
 
 # Reset migrations: delete migration files, drop tables, remake migrations, and migrate
-reset-migrations: clean-db
+reset-migrations:
+    @echo "⚠️  DANGER: This will DESTROY all data AND migration history."
+    @{{PYTHON_COMMAND}} -c "import sys; sys.exit(0 if input('Are you sure you want to reset migrations? Type \"I Confirm\" to proceed: ') == 'I Confirm' else 1)"
+    just clean-db
     @echo "Deleting all migration files..."
     cd server && find . -path "*/migrations/*.py" -not -name "__init__.py" -not -path "*/.venv/*" -delete
     @echo "Recreating migrations..."

@@ -13,14 +13,12 @@ class Unit(TenantAwareModel):
         db_table = "units"
         constraints = [
             models.UniqueConstraint(
-                models.F("organization"),
-                "name",
+                fields=("organization", "name"),
                 name="unique_unit_name_case_insensitive",
                 violation_error_message="A unit with this name already exists.",
             ),
             models.UniqueConstraint(
-                models.F("organization"),
-                "short_name",
+                fields=("organization", "short_name"),
                 name="unique_unit_short_name_case_insensitive",
                 violation_error_message="A unit with this short name already exists.",
             ),
@@ -37,8 +35,7 @@ class Category(TenantAwareModel):
         db_table = "categories"
         constraints = [
             models.UniqueConstraint(
-                models.F("organization"),
-                "name",
+                fields=("organization", "name"),
                 name="unique_category_name_case_insensitive",
                 violation_error_message="A category with this name already exists.",
             )
@@ -127,14 +124,12 @@ class Item(TenantAwareModel):
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
-                models.F("organization"),
-                "name",
+                fields=("organization", "name"),
                 name="unique_item_name_case_insensitive",
                 violation_error_message="An item with this name already exists.",
             ),
             models.UniqueConstraint(
-                models.F("organization"),
-                "code",
+                fields=("organization", "code"),
                 name="unique_item_code_case_insensitive",
                 violation_error_message="An Item with this code already exists.",
             ),

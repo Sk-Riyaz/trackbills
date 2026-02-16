@@ -43,6 +43,7 @@ class Transaction(TenantAwareModel):
     class Meta:
         db_table = "transactions"
         ordering = ["-transaction_date", "-created_at"]
+        unique_together = (("organization", "transaction_number"),)
 
     def __str__(self):
         return f"{self.transaction_number} - {self.get_transaction_type_display()} - {self.party.name}"
