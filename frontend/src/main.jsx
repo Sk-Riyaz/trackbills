@@ -15,12 +15,6 @@ const mantineTheme = createTheme({
 // Replace with your actual Google Client ID
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
-console.log('--- Environment Variables Debug ---');
-console.log('VITE_GOOGLE_CLIENT_ID:', GOOGLE_CLIENT_ID);
-console.log('VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
-console.log('MODE:', import.meta.env.MODE);
-console.log('-----------------------------------');
-
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
