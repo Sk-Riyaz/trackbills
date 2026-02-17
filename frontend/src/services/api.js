@@ -15,6 +15,8 @@ const api = axios.create({
 // Add request interceptor
 api.interceptors.request.use(
     (config) => {
+        const fullUrl = `${config.baseURL || ''}${config.url}`;
+        console.log(`API Request: ${config.method.toUpperCase()} ${fullUrl}`);
         const token = localStorage.getItem('token');
         if (token) {
             config.headers.Authorization = `Token ${token}`;

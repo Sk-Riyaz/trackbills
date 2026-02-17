@@ -104,6 +104,7 @@ build/
 
 # Vite cache
 .vite/
+.npm-custom-cache
 
 # Editor directories and files
 *.suo
