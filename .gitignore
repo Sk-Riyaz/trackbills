@@ -114,4 +114,20 @@ build/
 
 frontend/node_modules/
 frontend-tailwind/node_modules/
+frontend/.npm-custom-cache
 
+# Gradle
+.gradle/
+build/
+
+# Android local configuration
+frontend/android/local.properties
+
+# Capacitor auto-generated web assets
+frontend/android/app/src/main/assets/public/
+frontend/android/app/src/main/assets/capacitor.config.json
+frontend/android/app/src/main/assets/capacitor.plugins.json
+
+# Capacitor auto-generated plugin wrappers
+frontend/android/capacitor-cordova-android-plugins/
+frontend/android/app/src/main/res/xml/config.xml
