@@ -1,0 +1,12 @@
+{
+  "appId": "com.trackbills.manager",
+  "appName": "TrackBills",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "accounts.google.com",
+      "*.google.com"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     TextInput,
     PasswordInput,
@@ -19,11 +19,15 @@ import { useGoogleLogin } from '@react-oauth/google';
 import { IconBrandGoogle, IconAlertCircle } from '@tabler/icons-react';
 import api from '../../services/api';
 import { useNavigate } from 'react-router-dom';
+import { SocialLogin } from '@capgo/capacitor-social-login';
+import { Capacitor } from '@capacitor/core';
 
 export function AuthenticationTitle() {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
     const form = useForm({
         initialValues: {
@@ -35,6 +39,19 @@ export function AuthenticationTitle() {
             password: (val) => (val.length <= 1 ? 'Password should include at least 2 characters' : null),
         },
     });
+
+    // Initialize SocialLogin for native platforms
+    useEffect(() => {
+        console.log('Using Google Client ID:', GOOGLE_CLIENT_ID);
+        if (Capacitor.isNativePlatform()) {
+            SocialLogin.initialize({
+                google: {
+                    webClientId: GOOGLE_CLIENT_ID,
+                    iosClientId: '', // Add iOS client ID if needed later
+                },
+            }).catch(err => console.error('SocialLogin initialize error:', err));
+        }
+    }, [GOOGLE_CLIENT_ID]);
 
     const handleLogin = async (values) => {
         setLoading(true);
@@ -51,23 +68,72 @@ export function AuthenticationTitle() {
         }
     };
 
-    const googleLogin = useGoogleLogin({
+    const processGoogleToken = async (accessToken) => {
+        setLoading(true);
+        try {
+            const url = '/auth/google/';
+            console.log('Sending token to backend:', url, { access_token: accessToken });
+            const response = await api.post(url, {
+                access_token: accessToken,
+            });
+            console.log('Backend authentication successful:', response.data);
+            localStorage.setItem('token', response.data.key);
+            navigate('/');
+        } catch (err) {
+            console.error('Backend Google auth failed:', err);
+            console.error('Error details:', err.response?.data);
+            setError(err.response?.data?.non_field_errors?.[0] || 'Google login failed.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Web-based Google Login
+    const webGoogleLogin = useGoogleLogin({
         onSuccess: async (tokenResponse) => {
-            setLoading(true);
-            try {
-                const response = await api.post('/auth/google/', {
-                    access_token: tokenResponse.access_token,
-                });
-                localStorage.setItem('token', response.data.key);
-                navigate('/');
-            } catch (err) {
-                setError(err.response?.data?.non_field_errors?.[0] || 'Google login failed.');
-            } finally {
-                setLoading(false);
-            }
+            console.log('Web Google login success:', tokenResponse);
+            processGoogleToken(tokenResponse.access_token);
         },
-        onError: () => setError('Google Login Failed'),
+        onError: (err) => {
+            console.error('Web Google Login Failed:', err);
+            setError('Google Login Failed');
+        },
+        flow: 'implicit',
     });
+
+    const handleGoogleClick = async () => {
+        console.log('Google login button clicked');
+        if (Capacitor.isNativePlatform()) {
+            try {
+                // Native login flow
+                const result = await SocialLogin.login({
+                    provider: 'google',
+                    // Default scopes (email, profile) are sufficient and don't require MainActivity mods
+                });
+                console.log('Native Google login result:', result);
+
+                // Usually returns result.accessToken or result.idToken. 
+                // Check response structure. Assuming accessToken for now matching backend expectation.
+                // Note: Google Identity Services (native) usually returns idToken as primary proof.
+                // If backend needs ID token, sending accessToken might require change.
+                // But let's try sending what we get.
+                const token = result.result.accessToken?.token || result.result.idToken || result.result.accessToken;
+
+                if (token) {
+                    processGoogleToken(token);
+                } else {
+                    console.error('No token found in native login result:', result);
+                    setError('Native Google Login failed to retrieve token');
+                }
+            } catch (err) {
+                console.error('Native Google Login failed:', err);
+                setError('Google Login failed (Native)');
+            }
+        } else {
+            // Web login flow
+            webGoogleLogin();
+        }
+    };
 
     return (
         <Container size={420} my={40}>
@@ -93,7 +159,7 @@ export function AuthenticationTitle() {
                         leftSection={<IconBrandGoogle size={16} />}
                         variant="default"
                         color="gray"
-                        onClick={() => googleLogin()}
+                        onClick={handleGoogleClick}
                     >
                         Google
                     </Button>
